@@ -1,8 +1,8 @@
 import express from 'express';
-import { addMenuItem } from '../controller/menuItems/addMenuItem.controller';
-import { deleteMenuItem } from '../controller/menuItems/deleteMenuItem.controller';
-import { getAllItems } from '../controller/menuItems/getAllItems.controller';
-import { toogleMenuItemAvailability } from '../controller/menuItems/toogleMenuItemAvailability.controller';
+import { addMenuItem } from '../controllers/menuItems/addMenuItem.controller';
+import { deleteMenuItem } from '../controllers/menuItems/deleteMenuItem.controller';
+import { getAllItems } from '../controllers/menuItems/getAllItems.controller';
+import { toogleMenuItemAvailability } from '../controllers/menuItems/toogleMenuItemAvailability.controller';
 import requireAuth from '../middleware/requireAuth';
 import requireRole from '../middleware/requireRole';
 import uploadFile from '../middleware/multer';
