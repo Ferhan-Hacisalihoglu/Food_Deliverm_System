@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
+import { syncRestaurantBanStatus } from '../../services/restaurantBanStatus';
 
 export async function banUserHandler(req: Request, res: Response) {
     try {
@@ -32,6 +33,20 @@ export async function banUserHandler(req: Request, res: Response) {
 
         user.isBanned = isBannedBool;
         await user.save();
+
+        try {
+            await syncRestaurantBanStatus(
+                user.id,
+                isBannedBool,
+                req.headers.authorization
+            );
+        } catch (error) {
+            console.error('Ban status changed but restaurant synchronization failed', error);
+
+            return res.status(503).json({
+                message: 'Ban status changed but restaurant synchronization failed. Retry the request.'
+            });
+        }
 
         return res.json({ message: `User ${isBanned ? 'banned' : 'unbanned'} successfully` });
     } catch (error) {

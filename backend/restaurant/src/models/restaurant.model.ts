@@ -12,6 +12,7 @@ declare global {
             user?: {
                 id: string;
                 role?: string;
+                permissions?: string[];
             };
         }
     }
@@ -39,6 +40,10 @@ const schema = new Schema({
     isVerified: {
         type: Boolean,
         required: true,
+    },
+    isBanned: {
+        type: Boolean,
+        default: false,
     },
     autoLocation: {
         type: {

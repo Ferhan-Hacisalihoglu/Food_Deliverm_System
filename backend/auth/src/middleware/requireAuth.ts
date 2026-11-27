@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { verifyAccessToken } from '../lib/token';
 import { User } from '../models/user.model';
+import { Role } from '../models/role.model';
 
 
 
@@ -22,12 +23,18 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
+        if (user.isBanned) {
+            return res.status(403).json({ message: 'Account is banned' });
+        }
+
+        const role = user.role ? await Role.findById(user.role) : null;
         const authReq = req as any;
 
         authReq.user = {
             id: user.id,
             email: user.email,
             role: user.role,
+            permissions: role?.permissions ?? [],
         }
 
         next();

@@ -7,6 +7,7 @@ import { getRolesHandler } from '../src/controllers/role/getRoles.controller';
 import { removeRoleHandler } from '../src/controllers/role/removeRole.controller';
 import { selectRoleHandler } from '../src/controllers/role/selectRole.controller';
 import { updateRoleHandler } from '../src/controllers/role/updateRole.controller';
+import requireRole from '../src/middleware/requireRole';
 
 vi.mock('../src/models/role.model', () => ({
     Role: {
@@ -166,5 +167,29 @@ describe('role controllers', () => {
 
         expect(res.status).toHaveBeenCalledWith(200);
         expect(res.json).toHaveBeenCalledWith({ roles });
+    });
+});
+
+describe('requireRole middleware', () => {
+    it('allows users with the required permission', () => {
+        const req = { user: { permissions: ['seller'] } } as unknown as Request;
+        const res = createResponse();
+        const next = vi.fn();
+
+        requireRole('seller')(req, res, next);
+
+        expect(next).toHaveBeenCalled();
+        expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it('rejects users without the required permission', () => {
+        const req = { user: { permissions: [] } } as unknown as Request;
+        const res = createResponse();
+        const next = vi.fn();
+
+        requireRole('seller')(req, res, next);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(next).not.toHaveBeenCalled();
     });
 });

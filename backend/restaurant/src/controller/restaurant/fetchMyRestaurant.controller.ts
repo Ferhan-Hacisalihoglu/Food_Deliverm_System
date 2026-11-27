@@ -7,7 +7,10 @@ export async function fetchMyRestaurantHandler(req: Request, res: Response) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const restaurants = await Restaurant.find({ ownerId: req.user.id })
+        const restaurants = await Restaurant.find({
+            ownerId: req.user.id,
+            isBanned: { $ne: true }
+        })
             .sort({ createdAt: -1 });
 
         return res.status(200).json({ restaurants });

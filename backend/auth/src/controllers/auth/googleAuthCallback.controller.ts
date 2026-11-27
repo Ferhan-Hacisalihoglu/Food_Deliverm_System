@@ -61,7 +61,8 @@ export async function googleAuthCallbackHandler(req: Request, res: Response) {
         }
 
         const roleId = String(user.role);
-        const accessToken = createAccessToken(user.id, roleId);
+        const role = user.role ? await Role.findById(user.role) : null;
+        const accessToken = createAccessToken(user.id, roleId, role?.permissions ?? []);
         const refreshToken = createRefreshToken(user.id, roleId);
 
         res.cookie('refreshToken', refreshToken, refreshCookieOptions);

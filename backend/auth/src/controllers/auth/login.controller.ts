@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { loginSchema } from './auth.schema';
 import { User } from '../../models/user.model';
+import { Role } from '../../models/role.model';
 import { checkPassword } from '../../lib/hash';
 import { createAccessToken, createRefreshToken } from '../../lib/token';
 import { refreshCookieOptions } from './auth.helpers';
@@ -34,7 +35,8 @@ export async function loginHandler(req: Request, res: Response) {
         }
 
         const roleId = String(user.role);
-        const newAccessToken = createAccessToken(user.id, roleId);
+        const role = user.role ? await Role.findById(user.role) : null;
+        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? []);
         const newRefreshToken = createRefreshToken(user.id, roleId);
 
         res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);

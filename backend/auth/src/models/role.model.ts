@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-export const SYSTEM_PERMISSIONS = ['role', 'admin'] as const;
+export const SYSTEM_PERMISSIONS = ['role', 'admin', 'seller'] as const;
 
 export type SystemPermission = typeof SYSTEM_PERMISSIONS[number];
 

@@ -1,7 +1,9 @@
+import axios from 'axios';
 import { Request, Response } from 'express';
+import getBuffer from '../../config/datauri';
 import { Restaurant } from '../../models/restaurant.model';
 import type { RestaurantLocation } from '../../models/restaurant.model';
-import { isValidRestaurantId, parseLocation } from './restaurant.validation';
+import { isValidRestaurantId, parseLocation, parsePhoneNumber } from './restaurant.validation';
 
 export async function updateRestaurantHandler(req: Request, res: Response) {
     try {
@@ -15,7 +17,7 @@ export async function updateRestaurantHandler(req: Request, res: Response) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const { name, description, image, phone, autoLocation } = req.body;
+        const { name, description, phone: phoneInput, autoLocation } = req.body;
         const updates: {
             name?: string;
             description?: string;
@@ -38,15 +40,13 @@ export async function updateRestaurantHandler(req: Request, res: Response) {
             updates.description = description;
         }
 
-        if (image !== undefined) {
-            if (typeof image !== 'string' || !image.trim()) {
-                return res.status(400).json({ message: 'Image must be a non-empty string' });
-            }
-            updates.image = image.trim();
+        if (req.body.image !== undefined) {
+            return res.status(400).json({ message: 'Upload the image using the file field' });
         }
 
-        if (phone !== undefined) {
-            if (typeof phone !== 'number' || !Number.isFinite(phone)) {
+        if (phoneInput !== undefined) {
+            const phone = parsePhoneNumber(phoneInput);
+            if (phone === null) {
                 return res.status(400).json({ message: 'Phone must be a number' });
             }
             updates.phone = phone;
@@ -58,6 +58,26 @@ export async function updateRestaurantHandler(req: Request, res: Response) {
                 return res.status(400).json({ message: 'A valid Point location is required' });
             }
             updates.autoLocation = location;
+        }
+
+        if (req.file) {
+            const fileBuffer = getBuffer(req.file);
+
+            if (!fileBuffer?.content) {
+                return res.status(500).json({ message: 'Failed to create file buffer' });
+            }
+
+            const { data: uploadResponse } = await axios.post(
+                `${process.env.UTILS_SERVICE_URL}/api/upload`,
+                { buffer: fileBuffer.content }
+            );
+            const image = uploadResponse?.data?.secure_url;
+
+            if (!image) {
+                return res.status(502).json({ message: 'Image upload failed' });
+            }
+
+            updates.image = image;
         }
 
         if (Object.keys(updates).length === 0) {

@@ -12,7 +12,8 @@ export async function fetchSingleRestaurantHandler(req: Request, res: Response) 
 
         const restaurant = await Restaurant.findOne({
             _id: restaurantId,
-            isVerified: true
+            isVerified: true,
+            isBanned: { $ne: true }
         });
 
         if (!restaurant) {

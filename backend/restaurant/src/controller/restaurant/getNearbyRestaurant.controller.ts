@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { Restaurant } from '../../models/restaurant.model';
 import { parseCoordinate } from './restaurant.validation';
 
-const nearbyRadiusMeters = 10_000;
+const nearbyRadiusMeters = 20_000;
 
 export async function getNearbyRestaurantHandler(req: Request, res: Response) {
     try {
@@ -17,6 +17,7 @@ export async function getNearbyRestaurantHandler(req: Request, res: Response) {
 
         const restaurants = await Restaurant.find({
             isVerified: true,
+            isBanned: { $ne: true },
             autoLocation: {
                 $near: {
                     $geometry: {

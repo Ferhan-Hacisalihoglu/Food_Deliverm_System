@@ -1,23 +1,23 @@
 import { Request, Response, NextFunction } from 'express';
 
-
-function requireRole(permissions: string) {
+function requireRole(permissions: string | string[]) {
 
     return (req: Request, res: Response, next: NextFunction) => {
-        const authReq = req as any;
+        const authReq = req;
         const authUser = authReq.user;
 
         if (!authUser) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const permissionsArray = Array.isArray(permissions) ? permissions : [permissions];
+        const requiredPermissions = Array.isArray(permissions) ? permissions : [permissions];
+        const userPermissions = authUser.permissions ?? [];
 
-        if (permissionsArray || !Array.isArray(permissionsArray) || permissionsArray.includes(permissions)) {
+        if (!requiredPermissions.every(permission => userPermissions.includes(permission))) {
             return res.status(403).json({ message: 'Forbidden' });
         }
 
-        next();
+        return next();
     }
 }
 

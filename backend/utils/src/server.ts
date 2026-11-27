@@ -6,16 +6,24 @@ import app from './app';
 dotenv.config();
 
 async function startServer(){
-    const { CLOUD_NAME, CLOUD_API_KEY, CLOUD_API_SECRET } = process.env;
+    const cloudName = process.env.CLOUD_NAME ??
+        process.env.CLOUDINARY_CLOUD_NAME ??
+        process.env.CLAUDINARY_CLOUD_NAME;
+    const cloudApiKey = process.env.CLOUD_API_KEY ??
+        process.env.CLOUDINARY_API_KEY ??
+        process.env.CLAUDINARY_API_KEY;
+    const cloudApiSecret = process.env.CLOUD_API_SECRET ??
+        process.env.CLOUDINARY_API_SECRET ??
+        process.env.CLAUDINARY_API_SECRET;
 
-    if (!CLOUD_NAME || !CLOUD_API_KEY || !CLOUD_API_SECRET) {
+    if (!cloudName || !cloudApiKey || !cloudApiSecret) {
         throw new Error('Missing Cloudinary configuration in environment variables');
     }
 
     cloudinary.v2.config({
-        cloud_name: CLOUD_NAME,
-        api_key: CLOUD_API_KEY,
-        api_secret: CLOUD_API_SECRET,
+        cloud_name: cloudName,
+        api_key: cloudApiKey,
+        api_secret: cloudApiSecret,
     });
 
     const server = http.createServer(app);

@@ -4,6 +4,7 @@ import { User } from '../src/models/user.model';
 import { Role } from '../src/models/role.model';
 import { banUserHandler } from '../src/controllers/admin/banUser.controller';
 import { getUsersHandler } from '../src/controllers/admin/getUsers.controller';
+import { syncRestaurantBanStatus } from '../src/services/restaurantBanStatus';
 
 vi.mock('../src/models/user.model', () => ({
     User: {
@@ -16,6 +17,10 @@ vi.mock('../src/models/role.model', () => ({
     Role: {
         findById: vi.fn()
     }
+}));
+
+vi.mock('../src/services/restaurantBanStatus', () => ({
+    syncRestaurantBanStatus: vi.fn()
 }));
 
 function createRequest(values: Record<string, unknown> = {}) {
@@ -62,6 +67,7 @@ describe('admin controllers', () => {
 
     it('updates ban status for a non-system account', async () => {
         const user = {
+            id: 'user-id',
             role: 'role-id',
             isBanned: false,
             save: vi.fn().mockResolvedValue(undefined)
@@ -71,12 +77,18 @@ describe('admin controllers', () => {
         const res = createResponse();
 
         await banUserHandler(createRequest({
-            params: { email: 'Person@Example.com', isBanned: 'true' }
+            params: { email: 'Person@Example.com', isBanned: 'true' },
+            headers: { authorization: 'Bearer admin-token' }
         }), res);
 
         expect(User.findOne).toHaveBeenCalledWith({ email: 'person@example.com' });
         expect(user.isBanned).toBe(true);
         expect(user.save).toHaveBeenCalled();
+        expect(syncRestaurantBanStatus).toHaveBeenCalledWith(
+            'user-id',
+            true,
+            'Bearer admin-token'
+        );
         expect(res.json).toHaveBeenCalledWith({ message: 'User banned successfully' });
     });
 

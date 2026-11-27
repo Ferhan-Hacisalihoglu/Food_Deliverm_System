@@ -2,11 +2,21 @@ import { isValidObjectId } from 'mongoose';
 import type { RestaurantLocation } from '../../models/restaurant.model';
 
 export function parseLocation(value: unknown): RestaurantLocation | null {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    let locationValue = value;
+
+    if (typeof locationValue === 'string') {
+        try {
+            locationValue = JSON.parse(locationValue);
+        } catch {
+            return null;
+        }
+    }
+
+    if (typeof locationValue !== 'object' || locationValue === null || Array.isArray(locationValue)) {
         return null;
     }
 
-    const location = value as Record<string, unknown>;
+    const location = locationValue as Record<string, unknown>;
     const coordinates = location.coordinates;
 
     if (
@@ -33,6 +43,19 @@ export function parseLocation(value: unknown): RestaurantLocation | null {
             ? { formattedAddress: location.formattedAddress }
             : {})
     };
+}
+
+export function parsePhoneNumber(value: unknown): number | null {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : null;
+    }
+
+    if (typeof value !== 'string' || value.trim() === '') {
+        return null;
+    }
+
+    const phoneNumber = Number(value);
+    return Number.isFinite(phoneNumber) ? phoneNumber : null;
 }
 
 export function parseCoordinate(value: unknown, min: number, max: number): number | null {

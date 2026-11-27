@@ -30,6 +30,7 @@ vi.mock('../src/models/user.model', () => ({
 vi.mock('../src/models/role.model', () => ({
     Role: {
         findOne: vi.fn(),
+        findById: vi.fn(),
         create: vi.fn()
     }
 }));
@@ -99,6 +100,7 @@ beforeEach(() => {
     vi.mocked(User.findById).mockResolvedValue(null as never);
     vi.mocked(User.create).mockResolvedValue(null as never);
     vi.mocked(Role.findOne).mockResolvedValue(null as never);
+    vi.mocked(Role.findById).mockResolvedValue({ permissions: [] } as never);
     vi.mocked(Role.create).mockResolvedValue(null as never);
 
     vi.mocked(hashPassword).mockResolvedValue('hashed-password');
@@ -181,6 +183,7 @@ describe('loginHandler', () => {
             role: 'role-id',
             isBanned: false
         } as never);
+        vi.mocked(Role.findById).mockResolvedValue({ permissions: ['seller'] } as never);
         const res = createResponse();
 
         await loginHandler(createRequest({
@@ -188,7 +191,7 @@ describe('loginHandler', () => {
         }), res);
 
         expect(checkPassword).toHaveBeenCalledWith('password123', 'stored-hash');
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', ['seller']);
         expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'refresh-token', expect.any(Object));
         expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -218,7 +221,7 @@ describe('refreshHandler', () => {
         }), res);
 
         expect(verifyRefreshToken).toHaveBeenCalledWith('old-refresh-token');
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', []);
         expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'refresh-token', expect.any(Object));
         expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -333,7 +336,7 @@ describe('Google authentication handlers', () => {
 
         expect(googleClient.getToken).toHaveBeenCalledWith('google-code');
         expect(googleClient.verifyIdToken).toHaveBeenCalled();
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', []);
         expect(res.status).toHaveBeenCalledWith(200);
     });
 });

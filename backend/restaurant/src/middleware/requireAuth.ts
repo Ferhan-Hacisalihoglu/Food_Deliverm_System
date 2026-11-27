@@ -1,41 +1,66 @@
 import { NextFunction, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
+import axios from 'axios';
 
-function requireAuth(req: Request, res: Response, next: NextFunction) {
+interface AuthUserResponse {
+    user?: {
+        id?: string;
+        role?: string;
+        permissions?: unknown;
+    };
+}
+
+async function requireAuth(req: Request, res: Response, next: NextFunction) {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    const secret = process.env.JWT_ACCESS_SECRET;
+    const authServiceUrl = process.env.AUTH_SERVICE_URL;
 
-    if (!secret) {
-        console.error('JWT_ACCESS_SECRET is not configured');
+    if (!authServiceUrl) {
+        console.error('AUTH_SERVICE_URL is not configured');
         return res.status(500).json({ message: 'Authentication is not configured' });
     }
 
     try {
-        const token = authHeader.slice('Bearer '.length);
-        const payload = jwt.verify(token, secret);
+        const serviceBaseUrl = authServiceUrl.replace(/\/+$/, '');
+        const userUrl = serviceBaseUrl.endsWith('/api')
+            ? `${serviceBaseUrl}/users/me`
+            : `${serviceBaseUrl}/api/users/me`;
+        const response = await axios.get<AuthUserResponse>(userUrl, {
+            headers: { Authorization: authHeader },
+            timeout: 5_000
+        });
+        const authUser = response.data.user;
 
-        if (typeof payload === 'string' || typeof payload.sub !== 'string') {
+        if (!authUser || typeof authUser.id !== 'string') {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
         req.user = {
-            id: payload.sub,
-            role: typeof payload.role === 'string' ? payload.role : undefined
+            id: authUser.id,
+            role: authUser.role,
+            permissions: Array.isArray(authUser.permissions) &&
+                authUser.permissions.every(permission => typeof permission === 'string')
+                ? authUser.permissions
+                : []
         };
 
         return next();
     } catch (error) {
-        if (error instanceof jwt.JsonWebTokenError) {
-            return res.status(401).json({ message: 'Unauthorized' });
+        if (axios.isAxiosError(error)) {
+            const status = error.response?.status;
+
+            if (status === 401 || status === 403) {
+                return res.status(status).json({
+                    message: status === 403 ? 'Forbidden' : 'Unauthorized'
+                });
+            }
         }
 
         console.error(error);
-        return res.status(500).json({ message: 'Internal server error' });
+        return res.status(503).json({ message: 'Authentication service unavailable' });
     }
 }
 
