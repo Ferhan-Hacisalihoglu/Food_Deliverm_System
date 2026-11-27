@@ -10,8 +10,10 @@ async function startServer(){
 
     const server = http.createServer(app);
 
-    server.listen(process.env.PORT, () => {
-        console.log(`Server is now listing to port ${process.env.PORT}`);
+    const port = process.env.PORT;
+
+    server.listen(port, () => {
+        console.log(`Auth service is now listing to port ${port}`);
     })
 }
 

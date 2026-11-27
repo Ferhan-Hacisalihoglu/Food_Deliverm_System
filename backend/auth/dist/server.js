@@ -11,8 +11,9 @@ dotenv_1.default.config();
 async function startServer() {
     await (0, db_1.connectDB)();
     const server = http_1.default.createServer(app_1.default);
-    server.listen(process.env.PORT, () => {
-        console.log(`Server is now listing to port ${process.env.PORT}`);
+    const port = process.env.PORT;
+    server.listen(port, () => {
+        console.log(`Auth service is now listing to port ${port}`);
     });
 }
 startServer().catch(error => {

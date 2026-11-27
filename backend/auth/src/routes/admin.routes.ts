@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import requireAuth from '../middleware/requireAuth';
 import requireRole from '../middleware/requireRole';
-import { getUsersHandler } from '../controllers/admin/admin.controller';
+import { getUsersHandler } from '../controllers/admin/getUsers.controller';
 
 
 const router = Router();

@@ -1,5 +1,12 @@
 import { Router } from 'express';
-import { loginHandler, registerHandler, refreshHandler, logoutHandler, forgetPasswordHandler, resetPasswordHandler, googleAuthStartHandler, googleAuthCallbackHandler } from '../controllers/auth/auth.controller';
+import { loginHandler } from '../controllers/auth/login.controller';
+import { registerHandler } from '../controllers/auth/register.controller';
+import { refreshHandler } from '../controllers/auth/refresh.controller';
+import { logoutHandler } from '../controllers/auth/logout.controller';
+import { forgetPasswordHandler } from '../controllers/auth/forgetPassword.controller';
+import { resetPasswordHandler } from '../controllers/auth/resetPassword.controller';
+import { googleAuthStartHandler } from '../controllers/auth/googleAuthStart.controller';
+import { googleAuthCallbackHandler } from '../controllers/auth/googleAuthCallback.controller';
 import requireAuth from '../middleware/requireAuth';
 
 const router = Router();
