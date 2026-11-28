@@ -4,7 +4,6 @@ import type { RequestHandler } from 'express';
 const storage = multer.memoryStorage();
 
 const acceptedMimeTypes = new Set([
-    'image/gif',
     'image/jpeg',
     'image/png',
     'image/webp'
@@ -18,7 +17,7 @@ const upload = multer({
     },
     fileFilter: (_req, file, callback) => {
         if (!acceptedMimeTypes.has(file.mimetype)) {
-            callback(new Error('Only GIF, JPEG, PNG, and WebP images are allowed'));
+            callback(new Error('Only JPEG, PNG, and WebP images are allowed'));
             return;
         }
 
