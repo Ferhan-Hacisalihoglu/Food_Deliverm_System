@@ -1,9 +1,21 @@
-import { Schema, model } from 'mongoose';
+import mongoose, { Schema, Document, model } from 'mongoose';
 
 export interface RestaurantLocation {
     type: 'Point';
     coordinates: [number, number];
     formattedAddress?: string;
+}
+
+export interface IRestaurant extends Document {
+    name: string;
+    description?: string;
+    image: string;
+    ownerId: string;
+    phone: number;
+    isVerified: boolean;
+    isBanned: boolean;
+    autoLocation: RestaurantLocation;
+    isOpen: boolean;
 }
 
 declare global {
@@ -18,52 +30,53 @@ declare global {
     }
 }
 
-const schema = new Schema({
-    name: {
-        type: String,
-        required: true,
-        trim: true,
-    },
-    description: String,
-    image: {
-        type: String,
-        required: true,
-    },
-    ownerId: {
-        type: String,
-        required: true,
-    },
-    phone: {
-        type: Number,
-        required: true,
-    },
-    isVerified: {
-        type: Boolean,
-        required: true,
-    },
-    isBanned: {
-        type: Boolean,
-        default: false,
-    },
-    autoLocation: {
-        type: {
+const schema = new Schema<IRestaurant>(
+    {
+        name: {
             type: String,
-            enum: ["Point"],
+            required: true,
+            trim: true,
+        },
+        description: String,
+        image: {
+            type: String,
             required: true,
         },
-        coordinates: {
-            type: [Number],
+        ownerId: {
+            type: String,
             required: true,
         },
-        formattedAddress: {
-            type: String,
+        phone: {
+            type: Number,
+            required: true,
+        },
+        isVerified: {
+            type: Boolean,
+            required: true,
+        },
+        isBanned: {
+            type: Boolean,
+            default: false,
+        },
+        autoLocation: {
+            type: {
+                type: String,
+                enum: ['Point'],
+                required: true,
+            },
+            coordinates: {
+                type: [Number],
+                required: true,
+            },
+            formattedAddress: {
+                type: String,
+            }
+        },
+        isOpen: {
+            type: Boolean,
+            default: true,
         }
     },
-    isOpen: {
-        type: Boolean,
-        default: true,
-    }
-},
     {
         timestamps: true,
     }
@@ -71,4 +84,4 @@ const schema = new Schema({
 
 schema.index({ autoLocation: '2dsphere' });
 
-export const Restaurant = model('Restaurant', schema);
+export const Restaurant = model<IRestaurant>('Restaurant', schema);

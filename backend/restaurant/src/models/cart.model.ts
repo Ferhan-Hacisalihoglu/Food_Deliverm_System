@@ -1,6 +1,13 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
-const schema = new Schema(
+export interface ICart extends Document {
+    userId: string;
+    restaurantId: mongoose.Types.ObjectId;
+    itemId: mongoose.Types.ObjectId;
+    quantity: number;
+}
+
+const schema = new Schema<ICart>(
     {
         userId: { type: String, required: true, index: true },
         restaurantId: {
@@ -9,7 +16,11 @@ const schema = new Schema(
             required: true,
             index: true
         },
-        itemId: { type: Schema.Types.ObjectId, ref: 'MenuItem', required: true },
+        itemId: {
+            type: Schema.Types.ObjectId,
+            ref: 'MenuItem',
+            required: true
+        },
         quantity: { type: Number, required: true, default: 1, min: 1 }
     },
     { timestamps: true }
@@ -17,4 +28,4 @@ const schema = new Schema(
 
 schema.index({ userId: 1, restaurantId: 1, itemId: 1 }, { unique: true });
 
-export default mongoose.model('Cart', schema);
+export default mongoose.model<ICart>('Cart', schema);

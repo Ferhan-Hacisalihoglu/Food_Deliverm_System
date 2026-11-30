@@ -23,6 +23,7 @@ vi.mock('../src/models/role.model', () => ({
 vi.mock('../src/models/user.model', () => ({
     User: {
         findOne: vi.fn(),
+        findById: vi.fn(),
         updateMany: vi.fn()
     }
 }));
@@ -46,6 +47,7 @@ beforeEach(() => {
     vi.mocked(Role.findByIdAndDelete).mockResolvedValue(null as never);
     vi.mocked(Role.create).mockResolvedValue(null as never);
     vi.mocked(User.findOne).mockResolvedValue(null as never);
+    vi.mocked(User.findById).mockResolvedValue(null as never);
     vi.mocked(User.updateMany).mockResolvedValue({} as never);
 });
 
@@ -80,8 +82,9 @@ describe('role controllers', () => {
         expect(Role.create).not.toHaveBeenCalled();
     });
 
-    it('assigns an existing role to a normalized user email', async () => {
-        const role = { _id: 'role-id' };
+    it('assigns a non-privileged role to the authenticated user', async () => {
+        const roleId = '64b64c23fd4d8c84a8f410a1';
+        const role = { _id: roleId, permissions: ['seller'] };
         const user: {
             email: string;
             role: string | undefined;
@@ -92,17 +95,34 @@ describe('role controllers', () => {
             save: vi.fn().mockResolvedValue(undefined)
         };
         vi.mocked(Role.findById).mockResolvedValue(role as never);
-        vi.mocked(User.findOne).mockResolvedValue(user as never);
+        vi.mocked(User.findById).mockResolvedValue(user as never);
         const res = createResponse();
 
         await selectRoleHandler(createRequest({
-            body: { email: 'Person@Example.com', roleId: 'role-id' }
+            body: { email: 'someone-else@example.com', roleId },
+            user: { id: 'authenticated-user-id', permissions: ['user'] }
         }), res);
 
-        expect(User.findOne).toHaveBeenCalledWith({ email: 'person@example.com' });
-        expect(user.role).toBe('role-id');
+        expect(User.findById).toHaveBeenCalledWith('authenticated-user-id');
+        expect(User.findOne).not.toHaveBeenCalled();
+        expect(user.role).toBe(roleId);
         expect(user.save).toHaveBeenCalled();
         expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it('prevents users without role-management permission from assigning privileged roles', async () => {
+        vi.mocked(Role.findById).mockResolvedValue({
+            permissions: ['admin']
+        } as never);
+        const res = createResponse();
+
+        await selectRoleHandler(createRequest({
+            body: { roleId: '64b64c23fd4d8c84a8f410a1' },
+            user: { id: 'authenticated-user-id', permissions: ['user'] }
+        }), res);
+
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(User.findById).not.toHaveBeenCalled();
     });
 
     it('updates a non-system role', async () => {

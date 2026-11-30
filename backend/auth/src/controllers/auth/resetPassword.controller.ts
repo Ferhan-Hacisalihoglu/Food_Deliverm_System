@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { User } from '../../models/user.model';
-import { hashPassword } from '../../lib/hash';
+import { checkPassword, hashPassword } from '../../lib/hash';
 
 export async function resetPasswordHandler(req: Request, res: Response) {
     try {
@@ -25,12 +25,11 @@ export async function resetPasswordHandler(req: Request, res: Response) {
             return res.status(400).json({ message: 'Invalid or expired token' });
         }
 
-        const newPasswordHash = await hashPassword(password);
-
-        if (newPasswordHash === user.passwordHash) {
+        if (await checkPassword(password, user.passwordHash)) {
             return res.status(400).json({ message: 'New password cannot be same as old password' });
         }
 
+        const newPasswordHash = await hashPassword(password);
         user.passwordHash = newPasswordHash;
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;

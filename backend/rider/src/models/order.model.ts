@@ -1,6 +1,18 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
-const orderStatuses = [
+declare global {
+    namespace Express {
+        interface Request {
+            user?: {
+                id: string;
+                role?: string;
+                permissions?: string[];
+            };
+        }
+    }
+}
+
+export const orderStatuses = [
     'placed',
     'accepted',
     'preparing',
@@ -11,10 +23,29 @@ const orderStatuses = [
     'cancelled'
 ] as const;
 
-const orderSchema = new Schema(
+export type OrderStatus = typeof orderStatuses[number];
+
+export type PaymentStatus = 'pending' | 'paid' | 'failed';
+
+export interface IRiderOrder extends Document {
+    riderId: string | null;
+    status: OrderStatus;
+    paymentStatus: PaymentStatus;
+}
+
+const orderSchema = new Schema<IRiderOrder>(
     {
-        riderId: { type: String, default: null, index: true },
-        status: { type: String, enum: orderStatuses, required: true, index: true },
+        riderId: {
+            type: String,
+            default: null,
+            index: true
+        },
+        status: {
+            type: String,
+            enum: orderStatuses,
+            required: true,
+            index: true
+        },
         paymentStatus: {
             type: String,
             enum: ['pending', 'paid', 'failed'],
@@ -30,4 +61,4 @@ const orderSchema = new Schema(
 );
 
 export default mongoose.models.RiderOrder ??
-    mongoose.model('RiderOrder', orderSchema);
+    mongoose.model<IRiderOrder>('RiderOrder', orderSchema);

@@ -2,13 +2,16 @@ import { Request, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { publishRiderOrderEvent } from '../../utils/orderQueue';
 
-export async function assignRiderToOrder(req: Request, res: Response) {
+export async function assignRiderToOrder(
+    req: Request<{ orderId: string }>,
+    res: Response
+) {
     if (!req.user) {
         return res.status(401).json({ message: 'Unauthorized' });
     }
 
     const orderId = req.params.orderId;
-    if (typeof orderId !== 'string' || !isValidObjectId(orderId)) {
+    if (!isValidObjectId(orderId)) {
         return res.status(400).json({ message: 'Invalid order id' });
     }
 

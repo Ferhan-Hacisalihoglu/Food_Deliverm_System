@@ -1,8 +1,22 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
-const schema = new Schema(
+export interface IMenuItem extends Document {
+    restaurantId: mongoose.Types.ObjectId;
+    name: string;
+    description?: string;
+    price: number;
+    image: string;
+    isAvailable: boolean;
+}
+
+const schema = new Schema<IMenuItem>(
     {
-        restaurantId: { type: Schema.Types.ObjectId, ref: 'Restaurant', required: true, index: true },
+        restaurantId: {
+            type: Schema.Types.ObjectId,
+            ref: 'Restaurant',
+            required: true,
+            index: true
+        },
         name: { type: String, required: true, trim: true },
         description: { type: String, trim: true },
         price: { type: Number, required: true },
@@ -12,6 +26,6 @@ const schema = new Schema(
     {
         timestamps: true,
     }
-)
+);
 
-export default mongoose.model('MenuItem', schema);
+export default mongoose.model<IMenuItem>('MenuItem', schema);

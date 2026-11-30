@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { JsonWebTokenError } from 'jsonwebtoken';
 import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { createAccessToken, createRefreshToken, verifyRefreshToken } from '../../lib/token';
@@ -46,6 +47,11 @@ export async function refreshHandler(req: Request, res: Response) {
             }
         });
     } catch (error) {
+        if (error instanceof JsonWebTokenError) {
+            res.clearCookie('refreshToken', { path: '/' });
+            return res.status(401).json({ message: 'Invalid or expired refresh token' });
+        }
+
         console.log(error);
 
         return res.status(500).json({ message: 'Internal server error' });

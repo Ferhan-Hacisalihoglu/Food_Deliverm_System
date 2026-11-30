@@ -13,7 +13,7 @@ const router = Router();
 
 router.post('/register', registerHandler);
 router.post('/login', loginHandler);
-router.get('/refresh', requireAuth, refreshHandler);
+router.get('/refresh', refreshHandler);
 router.post('/logout', requireAuth, logoutHandler);
 router.post('/forget-password', forgetPasswordHandler);
 router.post('/reset-password', resetPasswordHandler);

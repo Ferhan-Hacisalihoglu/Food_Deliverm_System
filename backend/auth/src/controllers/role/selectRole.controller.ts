@@ -1,17 +1,26 @@
 import { Request, Response } from 'express';
+import { isValidObjectId } from 'mongoose';
 import { Role } from '../../models/role.model';
 import { User } from '../../models/user.model';
 
+interface AuthenticatedRequest extends Request {
+    user?: {
+        id: string;
+        permissions?: string[];
+    };
+}
+
 export async function selectRoleHandler(req: Request, res: Response) {
     try {
-        const { email, roleId } = req.body;
-
-        if (!email) {
-            return res.status(400).json({ message: 'Email is required' });
+        const authUser = (req as AuthenticatedRequest).user;
+        if (!authUser) {
+            return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        if (!roleId) {
-            return res.status(400).json({ message: 'Role is required' });
+        const { roleId } = req.body ?? {};
+
+        if (typeof roleId !== 'string' || !isValidObjectId(roleId)) {
+            return res.status(400).json({ message: 'A valid role id is required' });
         }
 
         const role = await Role.findById(roleId);
@@ -20,8 +29,15 @@ export async function selectRoleHandler(req: Request, res: Response) {
             return res.status(404).json({ message: 'Role not found' });
         }
 
-        const normalizedEmail = email.toLowerCase().trim();
-        const user = await User.findOne({ email: normalizedEmail });
+        const canAssignPrivilegedRole = authUser.permissions?.includes('role') ?? false;
+        if (
+            !canAssignPrivilegedRole &&
+            role.permissions.some(permission => permission === 'admin' || permission === 'role')
+        ) {
+            return res.status(403).json({ message: 'Only role managers can assign privileged roles' });
+        }
+
+        const user = await User.findById(authUser.id);
 
         if (!user) {
             return res.status(404).json({ message: 'User not found' });

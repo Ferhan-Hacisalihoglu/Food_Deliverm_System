@@ -18,6 +18,7 @@ import { googleAuthStartHandler } from '../src/controllers/auth/googleAuthStart.
 import { googleAuthCallbackHandler } from '../src/controllers/auth/googleAuthCallback.controller';
 import { Request, Response } from 'express';
 import crypto from 'crypto';
+import { JsonWebTokenError } from 'jsonwebtoken';
 
 vi.mock('../src/models/user.model', () => ({
     User: {
@@ -225,6 +226,20 @@ describe('refreshHandler', () => {
         expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'refresh-token', expect.any(Object));
         expect(res.status).toHaveBeenCalledWith(200);
     });
+
+    it('rejects and clears an invalid refresh cookie', async () => {
+        vi.mocked(verifyRefreshToken).mockImplementation(() => {
+            throw new JsonWebTokenError('jwt expired');
+        });
+        const res = createResponse();
+
+        await refreshHandler(createRequest({
+            cookies: { refreshToken: 'expired-refresh-token' }
+        }), res);
+
+        expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', { path: '/' });
+        expect(res.status).toHaveBeenCalledWith(401);
+    });
 });
 
 describe('logoutHandler', () => {
@@ -280,6 +295,7 @@ describe('resetPasswordHandler', () => {
         };
         vi.mocked(User.findOne).mockResolvedValue(user as never);
         vi.mocked(hashPassword).mockResolvedValue('new-hash');
+        vi.mocked(checkPassword).mockResolvedValue(false);
         const res = createResponse();
 
         await resetPasswordHandler(createRequest({
@@ -296,6 +312,27 @@ describe('resetPasswordHandler', () => {
         expect(user.resetPasswordExpires).toBeUndefined();
         expect(user.save).toHaveBeenCalled();
         expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it('rejects the current password using bcrypt comparison', async () => {
+        const user = {
+            passwordHash: 'old-hash',
+            resetPasswordToken: 'token-hash',
+            resetPasswordExpires: new Date(Date.now() + 60_000),
+            save: vi.fn().mockResolvedValue(undefined)
+        };
+        vi.mocked(User.findOne).mockResolvedValue(user as never);
+        vi.mocked(checkPassword).mockResolvedValue(true);
+        const res = createResponse();
+
+        await resetPasswordHandler(createRequest({
+            body: { token: 'raw-token', password: 'current-password' }
+        }), res);
+
+        expect(checkPassword).toHaveBeenCalledWith('current-password', 'old-hash');
+        expect(hashPassword).not.toHaveBeenCalled();
+        expect(user.save).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
     });
 });
 
