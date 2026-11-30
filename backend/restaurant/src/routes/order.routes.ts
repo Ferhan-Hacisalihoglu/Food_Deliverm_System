@@ -14,19 +14,9 @@ const router = Router();
 
 router.post('/', requireAuth, requireRole('user'), createOrder);
 router.get('/mine', requireAuth, requireRole('user'), getMyOrder);
-router.get(
-    '/restaurant/:restaurantId',
-    requireAuth,
-    requireRole('seller'),
-    fetchRestaurantOrders
-);
+router.get('/restaurant/:restaurantId',requireAuth,requireRole('seller'),fetchRestaurantOrders);
 router.get('/:orderId/payment', requireAuth, requireRole('user'), fetchOrderForPayment);
 router.get('/:orderId', requireAuth, fetchSingleOrder);
-router.patch(
-    '/:orderId/status',
-    requireAuth,
-    requireRole('seller'),
-    updateOrderStatus
-);
+router.patch('/:orderId/status',requireAuth,requireRole('seller'),updateOrderStatus);
 
 export default router;

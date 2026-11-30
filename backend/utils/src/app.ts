@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import uploadRouter from './routes/cloudinary';
+import uploadRouter from './routes/cloudinary.routes';
+import paymentRouter from './routes/payment.routes';
 
 const app = express();
 
@@ -13,5 +14,6 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api', uploadRouter);
+app.use("/api/payment", paymentRouter);
 
 export default app;

@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import http from 'http';
 import cloudinary from 'cloudinary';
 import app from './app';
+import { connectRabbitMq } from './config/rabbitmq.js';
 
 dotenv.config();
 
@@ -25,6 +26,8 @@ async function startServer(){
         api_key: cloudApiKey,
         api_secret: cloudApiSecret,
     });
+
+    await connectRabbitMq();
 
     const server = http.createServer(app);
 

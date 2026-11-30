@@ -13,12 +13,7 @@ import uploadFile  from '../middleware/multer';
 
 const router = Router();
 
-router.patch(
-    '/internal/users/:userId/ban',
-    requireAuth,
-    requireRole('admin'),
-    updateUserBanStatusHandler
-);
+router.patch('/internal/users/:userId/ban',requireAuth,requireRole('admin'),updateUserBanStatusHandler);
 router.post('/new', requireAuth, requireRole('seller'), uploadFile, addRestaurantHandler);
 router.get('/nearby', requireAuth, getNearbyRestaurantHandler);
 router.get('/my', requireAuth, requireRole('seller'), fetchMyRestaurantHandler);

@@ -2,11 +2,17 @@ import { connectDB } from './config/db';
 import dotenv from 'dotenv';
 import http from 'http';
 import app from './app';
+import { connectRabbitMq } from './config/rabbitmq';
+import { consumePaymentEvents } from './consumers/payment.consumer';
+import { consumeRiderOrderEvents } from './consumers/order.consumer';
 
 dotenv.config();
 
 async function startServer(){
     await connectDB();
+    await connectRabbitMq();
+    await consumePaymentEvents();
+    await consumeRiderOrderEvents();
 
     const server = http.createServer(app);
 
