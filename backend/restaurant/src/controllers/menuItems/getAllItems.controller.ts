@@ -5,6 +5,10 @@ import { isValidRestaurantId } from '../restaurant/restaurant.validation';
 
 export async function getAllItems(req: Request, res: Response) {
     try {
+        if (!req.user) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
         const { id } = req.params;
 
         if (!isValidRestaurantId(id)) {
@@ -13,12 +17,19 @@ export async function getAllItems(req: Request, res: Response) {
 
         const restaurant = await Restaurant.findOne({
             _id: id,
-            isVerified: true,
             isBanned: { $ne: true }
         });
 
         if (!restaurant) {
             return res.status(404).json({ message: 'Restaurant not found' });
+        }
+
+        const isOwner = req.user.id === restaurant.ownerId;
+        const isUser = req.user.permissions?.includes('user') ||
+            req.user.roleName?.toLowerCase() === 'user';
+
+        if (!isOwner && !isUser) {
+            return res.status(403).json({ message: 'Forbidden' });
         }
 
         const menuItems = await MenuItem.find({ restaurantId: id }).sort({ name: 1 });

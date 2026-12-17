@@ -2,20 +2,14 @@ import dotenv from 'dotenv';
 import http from 'http';
 import cloudinary from 'cloudinary';
 import app from './app';
-import { connectRabbitMq } from './config/rabbitmq.js';
+import { connectRabbitMq } from './config/rabbitmq';
 
 dotenv.config();
 
 async function startServer(){
-    const cloudName = process.env.CLOUD_NAME ??
-        process.env.CLOUDINARY_CLOUD_NAME ??
-        process.env.CLAUDINARY_CLOUD_NAME;
-    const cloudApiKey = process.env.CLOUD_API_KEY ??
-        process.env.CLOUDINARY_API_KEY ??
-        process.env.CLAUDINARY_API_KEY;
-    const cloudApiSecret = process.env.CLOUD_API_SECRET ??
-        process.env.CLOUDINARY_API_SECRET ??
-        process.env.CLAUDINARY_API_SECRET;
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const cloudApiKey = process.env.CLOUDINARY_API_KEY;
+    const cloudApiSecret = process.env.CLOUDINARY_API_SECRET;
 
     if (!cloudName || !cloudApiKey || !cloudApiSecret) {
         throw new Error('Missing Cloudinary configuration in environment variables');
@@ -36,10 +30,10 @@ async function startServer(){
         process.exitCode = 1;
     });
 
-    const port = process.env.PORT;
+    const port = Number(process.env.PORT) || 5002;
 
     server.listen(port, () => {
-        console.log(`Utils service is listing to port ${port}`);
+        console.log(`Utils service is listening on port ${port}`);
     });
 }
 

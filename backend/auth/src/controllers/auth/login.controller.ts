@@ -4,7 +4,9 @@ import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { checkPassword } from '../../lib/hash';
 import { createAccessToken, createRefreshToken } from '../../lib/token';
+import { createSession } from '../../lib/session';
 import { refreshCookieOptions } from './auth.helpers';
+import { buildAuthUserPayload } from './authUser';
 
 export async function loginHandler(req: Request, res: Response) {
     try {
@@ -36,19 +38,16 @@ export async function loginHandler(req: Request, res: Response) {
 
         const roleId = String(user.role);
         const role = user.role ? await Role.findById(user.role) : null;
-        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? []);
-        const newRefreshToken = createRefreshToken(user.id, roleId);
+        const sessionId = await createSession(user.id);
+        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? [], sessionId);
+        const newRefreshToken = createRefreshToken(user.id, roleId, sessionId);
 
         res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);
 
         return res.status(200).json({
             message: 'Login successful done',
             accessToken: newAccessToken,
-            user: {
-                id: user.id,
-                email: user.email,
-                role: user.role,
-            }
+            user: buildAuthUserPayload(user, role)
         });
     } catch (error) {
         console.log(error);

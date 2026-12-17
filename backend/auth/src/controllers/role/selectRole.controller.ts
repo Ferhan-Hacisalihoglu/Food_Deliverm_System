@@ -3,16 +3,9 @@ import { isValidObjectId } from 'mongoose';
 import { Role } from '../../models/role.model';
 import { User } from '../../models/user.model';
 
-interface AuthenticatedRequest extends Request {
-    user?: {
-        id: string;
-        permissions?: string[];
-    };
-}
-
 export async function selectRoleHandler(req: Request, res: Response) {
     try {
-        const authUser = (req as AuthenticatedRequest).user;
+        const authUser = req.user;
         if (!authUser) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
@@ -27,14 +20,6 @@ export async function selectRoleHandler(req: Request, res: Response) {
 
         if (!role) {
             return res.status(404).json({ message: 'Role not found' });
-        }
-
-        const canAssignPrivilegedRole = authUser.permissions?.includes('role') ?? false;
-        if (
-            !canAssignPrivilegedRole &&
-            role.permissions.some(permission => permission === 'admin' || permission === 'role')
-        ) {
-            return res.status(403).json({ message: 'Only role managers can assign privileged roles' });
         }
 
         const user = await User.findById(authUser.id);

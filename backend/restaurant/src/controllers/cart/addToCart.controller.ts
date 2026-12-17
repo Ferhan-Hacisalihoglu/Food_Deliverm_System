@@ -24,7 +24,6 @@ export async function addToCart(req: Request, res: Response) {
             MenuItem.findById(itemId),
             Restaurant.findOne({
                 _id: restaurantId,
-                isVerified: true,
                 isBanned: { $ne: true },
                 isOpen: true
             })

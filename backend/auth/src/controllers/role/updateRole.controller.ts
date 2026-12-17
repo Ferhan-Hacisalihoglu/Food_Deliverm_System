@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { Role, SYSTEM_PERMISSIONS } from '../../models/role.model';
 
+const ADMIN_ROLE_REQUIRED_PERMISSIONS = ['admin', 'role'];
+
 export async function updateRoleHandler(req: Request, res: Response) {
     try {
         const { roleId, name, description, permissions } = req.body;
@@ -15,11 +17,11 @@ export async function updateRoleHandler(req: Request, res: Response) {
             return res.status(404).json({ message: 'Role not found' });
         }
 
-        if (role.isSystem) {
-            return res.status(403).json({ message: 'System roles cannot be updated' });
-        }
-
         if (name !== undefined) {
+            if (role.isSystem) {
+                return res.status(403).json({ message: 'System role names cannot be changed' });
+            }
+
             if (typeof name !== 'string' || !name.trim()) {
                 return res.status(400).json({ message: 'Role name cannot be empty' });
             }
@@ -50,7 +52,20 @@ export async function updateRoleHandler(req: Request, res: Response) {
                 return res.status(400).json({ message: 'Invalid permission' });
             }
 
-            role.permissions = permissions;
+            const uniquePermissions = [...new Set(permissions)];
+
+            if (
+                role.name === 'admin' &&
+                !ADMIN_ROLE_REQUIRED_PERMISSIONS.every(permission =>
+                    uniquePermissions.includes(permission)
+                )
+            ) {
+                return res.status(400).json({
+                    message: 'Admin role must keep the admin and role permissions'
+                });
+            }
+
+            role.permissions = uniquePermissions;
         }
 
         await role.save();
@@ -60,7 +75,7 @@ export async function updateRoleHandler(req: Request, res: Response) {
             role
         });
     } catch (error) {
-        console.log(error);
+        console.error(error);
 
         return res.status(500).json({ message: 'Internal server error' });
     }

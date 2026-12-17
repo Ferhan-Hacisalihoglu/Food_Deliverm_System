@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
     addToCart,
     clearCart,
+    decrementCartItem,
     deleteCartItem,
     fetchMyCart,
     incrementCartItem
@@ -15,6 +16,7 @@ router.use(requireAuth, requireRole('user'));
 router.get('/', fetchMyCart);
 router.post('/', addToCart);
 router.patch('/:itemId/increment', incrementCartItem);
+router.patch('/:itemId/decrement', decrementCartItem);
 router.delete('/', clearCart);
 router.delete('/:itemId', deleteCartItem);
 

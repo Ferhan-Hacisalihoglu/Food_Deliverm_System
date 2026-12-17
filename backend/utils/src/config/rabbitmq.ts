@@ -2,7 +2,7 @@ import amqp from 'amqplib';
 
 let channel: amqp.Channel;
 
-export const connectRabbitMq = async() => {
+export const connectRabbitMq = async () => {
     const rabbitMqUrl = process.env.RABBITMQ_URL;
 
     if (!rabbitMqUrl) {
@@ -10,10 +10,10 @@ export const connectRabbitMq = async() => {
     }
 
     const connection = await amqp.connect(rabbitMqUrl);
-    
+
     channel = await connection.createChannel();
 
     console.log('Connected to RabbitMQ (utils service)');
-}
+};
 
 export const getChannel = () => channel;

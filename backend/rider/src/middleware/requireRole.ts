@@ -12,8 +12,14 @@ function requireRole(permissions: string | string[]) {
 
         const requiredPermissions = Array.isArray(permissions) ? permissions : [permissions];
         const userPermissions = authUser.permissions ?? [];
+        const roleName = authUser.roleName?.toLowerCase();
 
-        if (!requiredPermissions.every(permission => userPermissions.includes(permission))) {
+        const allowed = requiredPermissions.some(permission =>
+            userPermissions.includes(permission) ||
+            roleName === permission.toLowerCase()
+        );
+
+        if (!allowed) {
             return res.status(403).json({ message: 'Forbidden' });
         }
 

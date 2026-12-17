@@ -4,21 +4,36 @@ import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { hashPassword } from '../../lib/hash';
 import { createAccessToken, createRefreshToken } from '../../lib/token';
+import { createSession } from '../../lib/session';
 import { getGoogleClient, refreshCookieOptions } from './auth.helpers';
+import { buildAuthUserPayload } from './authUser';
 
 export async function googleAuthCallbackHandler(req: Request, res: Response) {
+    const isFrontendFlow = req.query.state === 'frontend';
+    const frontendUrl = (process.env.APP_URL || process.env.FRONTEND_URL?.split(',')[0] || 'http://localhost:5173')
+        .trim()
+        .replace(/\/+$/, '');
+
+    const fail = (status: number, message: string) => {
+        if (isFrontendFlow) {
+            return res.redirect(`${frontendUrl}/login?googleError=${encodeURIComponent(message)}`);
+        }
+
+        return res.status(status).json({ message });
+    };
+
     try {
         const code = req.query.code as string | undefined;
 
         if (!code) {
-            return res.status(400).json({ message: 'Missing code in callback' });
+            return fail(400, 'Missing code in callback');
         }
 
         const client = getGoogleClient();
         const { tokens } = await client.getToken(code);
 
         if (!tokens.id_token) {
-            return res.status(400).json({ message: 'Missing id_token in Google response' });
+            return fail(400, 'Missing id_token in Google response');
         }
 
         const ticket = await client.verifyIdToken({
@@ -30,7 +45,7 @@ export async function googleAuthCallbackHandler(req: Request, res: Response) {
         const email = payload?.email;
 
         if (!email) {
-            return res.status(400).json({ message: 'No google id_token is present' });
+            return fail(400, 'No google id_token is present');
         }
 
         const normalizedEmail = email.toLowerCase().trim();
@@ -57,28 +72,29 @@ export async function googleAuthCallbackHandler(req: Request, res: Response) {
         }
 
         if (user.isBanned) {
-            return res.status(403).json({ message: 'Account is banned' });
+            return fail(403, 'Account is banned');
         }
 
         const roleId = String(user.role);
         const role = user.role ? await Role.findById(user.role) : null;
-        const accessToken = createAccessToken(user.id, roleId, role?.permissions ?? []);
-        const refreshToken = createRefreshToken(user.id, roleId);
+        const sessionId = await createSession(user.id);
+        const accessToken = createAccessToken(user.id, roleId, role?.permissions ?? [], sessionId);
+        const refreshToken = createRefreshToken(user.id, roleId, sessionId);
 
         res.cookie('refreshToken', refreshToken, refreshCookieOptions);
+
+        if (isFrontendFlow) {
+            return res.redirect(`${frontendUrl}/auth/google/finish`);
+        }
 
         return res.status(200).json({
             message: 'Google login successful',
             accessToken,
-            user: {
-                id: user.id,
-                email: user.email,
-                role: user.role,
-            }
+            user: buildAuthUserPayload(user, role)
         });
     } catch (error) {
         console.log(error);
 
-        return res.status(500).json({ message: 'Internal server error' });
+        return fail(500, 'Internal server error');
     }
 }

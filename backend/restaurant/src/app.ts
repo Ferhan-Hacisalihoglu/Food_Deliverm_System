@@ -1,6 +1,6 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import restaurantRoutes from './routes/resturant.routes';
+import restaurantRoutes from './routes/restaurant.routes';
 import menuItemRoutes from './routes/menuItem.routes';
 import addressRoutes from './routes/address.routes';
 import cartRoutes from './routes/cart.routes';

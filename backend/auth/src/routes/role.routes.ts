@@ -13,6 +13,7 @@ router.post('/add', requireAuth, requireRole('role'), addRoleHandler);
 router.post('/select', requireAuth, selectRoleHandler);
 router.put('/update', requireAuth, requireRole('role'), updateRoleHandler);
 router.delete('/remove', requireAuth, requireRole('role'), removeRoleHandler);
+router.get('/selectable', requireAuth, getRolesHandler);
 router.get('/roles', requireAuth, requireRole('role'), getRolesHandler);
 
 export default router;

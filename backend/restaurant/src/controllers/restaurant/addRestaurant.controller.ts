@@ -1,7 +1,6 @@
-import axios from 'axios';
 import { Request, Response } from 'express';
-import getBuffer from '../../config/datauri';
 import { Restaurant } from '../../models/restaurant.model';
+import { uploadImageToUtils } from '../../services/uploadImage';
 import { parseLocation, parsePhoneNumber } from './restaurant.validation';
 
 export async function addRestaurantHandler(req: Request, res: Response) {
@@ -32,17 +31,7 @@ export async function addRestaurantHandler(req: Request, res: Response) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
-        const fileBuffer = getBuffer(req.file);
-
-        if (!fileBuffer?.content) {
-            return res.status(500).json({ message: 'Failed to create file buffer' });
-        }
-
-        const { data: uploadResponse } = await axios.post(
-            `${process.env.UTILS_SERVICE_URL}/api/upload`,
-            { buffer: fileBuffer.content }
-        );
-        const image = uploadResponse?.data?.secure_url;
+        const image = await uploadImageToUtils(req.file);
 
         if (!image) {
             return res.status(502).json({ message: 'Image upload failed' });
@@ -54,7 +43,6 @@ export async function addRestaurantHandler(req: Request, res: Response) {
             image,
             phone,
             ownerId: req.user.id,
-            isVerified: false,
             autoLocation: location
         });
 

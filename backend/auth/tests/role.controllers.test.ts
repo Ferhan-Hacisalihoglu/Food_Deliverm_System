@@ -17,7 +17,7 @@ vi.mock('../src/models/role.model', () => ({
         findByIdAndDelete: vi.fn(),
         create: vi.fn()
     },
-    SYSTEM_PERMISSIONS: ['role', 'admin']
+    SYSTEM_PERMISSIONS: ['role', 'admin', 'seller', 'user', 'rider']
 }));
 
 vi.mock('../src/models/user.model', () => ({
@@ -110,19 +110,32 @@ describe('role controllers', () => {
         expect(res.status).toHaveBeenCalledWith(200);
     });
 
-    it('prevents users without role-management permission from assigning privileged roles', async () => {
+    it('allows any authenticated user to select a privileged role', async () => {
+        const roleId = '64b64c23fd4d8c84a8f410a1';
+        const user: {
+            email: string;
+            role: string | undefined;
+            save: ReturnType<typeof vi.fn>;
+        } = {
+            email: 'person@example.com',
+            role: undefined,
+            save: vi.fn().mockResolvedValue(undefined)
+        };
         vi.mocked(Role.findById).mockResolvedValue({
+            _id: roleId,
             permissions: ['admin']
         } as never);
+        vi.mocked(User.findById).mockResolvedValue(user as never);
         const res = createResponse();
 
         await selectRoleHandler(createRequest({
-            body: { roleId: '64b64c23fd4d8c84a8f410a1' },
+            body: { roleId },
             user: { id: 'authenticated-user-id', permissions: ['user'] }
         }), res);
 
-        expect(res.status).toHaveBeenCalledWith(403);
-        expect(User.findById).not.toHaveBeenCalled();
+        expect(user.role).toBe(roleId);
+        expect(user.save).toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(200);
     });
 
     it('updates a non-system role', async () => {
@@ -147,6 +160,68 @@ describe('role controllers', () => {
         expect(role.description).toBe('Updated');
         expect(role.save).toHaveBeenCalled();
         expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it('updates permissions of a system role without renaming it', async () => {
+        const role: {
+            name: string;
+            description?: string;
+            permissions?: string[];
+            isSystem: boolean;
+            save: ReturnType<typeof vi.fn>;
+        } = {
+            name: 'courier',
+            description: 'Old',
+            permissions: ['rider'],
+            isSystem: true,
+            save: vi.fn().mockResolvedValue(undefined)
+        };
+        vi.mocked(Role.findById).mockResolvedValue(role as never);
+        const res = createResponse();
+
+        await updateRoleHandler(createRequest({
+            body: { roleId: 'role-id', description: 'Deliveries', permissions: ['rider', 'user'] }
+        }), res);
+
+        expect(role.permissions).toEqual(['rider', 'user']);
+        expect(role.description).toBe('Deliveries');
+        expect(role.save).toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it('rejects renaming a system role', async () => {
+        const role = {
+            name: 'seller',
+            isSystem: true,
+            save: vi.fn()
+        };
+        vi.mocked(Role.findById).mockResolvedValue(role as never);
+        const res = createResponse();
+
+        await updateRoleHandler(createRequest({
+            body: { roleId: 'role-id', name: 'new-name' }
+        }), res);
+
+        expect(role.save).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(403);
+    });
+
+    it('keeps the admin permissions on the admin role', async () => {
+        const role = {
+            name: 'admin',
+            isSystem: true,
+            permissions: ['admin', 'role'],
+            save: vi.fn()
+        };
+        vi.mocked(Role.findById).mockResolvedValue(role as never);
+        const res = createResponse();
+
+        await updateRoleHandler(createRequest({
+            body: { roleId: 'role-id', permissions: ['user'] }
+        }), res);
+
+        expect(role.save).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
     });
 
     it('refuses to remove a system role', async () => {

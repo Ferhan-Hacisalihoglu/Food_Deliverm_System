@@ -5,45 +5,13 @@ import Cart from '../../models/cart.model';
 import MenuItem from '../../models/menuItem.model';
 import Order from '../../models/order.model';
 import { Restaurant } from '../../models/restaurant.model';
+import { calculateDistanceKm, isCoordinatePair } from '../../utils/geo';
 
 const FREE_DELIVERY_THRESHOLD = 100;
 const DELIVERY_FEE = 10;
 
 function roundCurrency(amount: number): number {
     return Math.round((amount + Number.EPSILON) * 100) / 100;
-}
-
-function calculateDistanceKm(
-    start: [number, number],
-    end: [number, number]
-): number {
-    const toRadians = (degrees: number) => degrees * Math.PI / 180;
-    const [startLongitude, startLatitude] = start;
-    const [endLongitude, endLatitude] = end;
-    const latitudeDelta = toRadians(endLatitude - startLatitude);
-    const longitudeDelta = toRadians(endLongitude - startLongitude);
-    const value =
-        Math.sin(latitudeDelta / 2) ** 2 +
-        Math.cos(toRadians(startLatitude)) *
-        Math.cos(toRadians(endLatitude)) *
-        Math.sin(longitudeDelta / 2) ** 2;
-
-    return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
-}
-
-function isCoordinatePair(value: unknown): value is [number, number] {
-    return (
-        Array.isArray(value) &&
-        value.length === 2 &&
-        typeof value[0] === 'number' &&
-        Number.isFinite(value[0]) &&
-        value[0] >= -180 &&
-        value[0] <= 180 &&
-        typeof value[1] === 'number' &&
-        Number.isFinite(value[1]) &&
-        value[1] >= -90 &&
-        value[1] <= 90
-    );
 }
 
 export async function createOrder(req: Request, res: Response) {
@@ -76,7 +44,6 @@ export async function createOrder(req: Request, res: Response) {
 
         const restaurant = await Restaurant.findOne({
             _id: restaurantId,
-            isVerified: true,
             isBanned: { $ne: true },
             isOpen: true
         });

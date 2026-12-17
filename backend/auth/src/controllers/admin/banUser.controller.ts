@@ -3,6 +3,8 @@ import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { syncRestaurantBanStatus } from '../../services/restaurantBanStatus';
 
+const PROTECTED_PERMISSIONS = ['admin', 'role'];
+
 export async function banUserHandler(req: Request, res: Response) {
     try {
         const { email, isBanned } = req.params;
@@ -22,13 +24,16 @@ export async function banUserHandler(req: Request, res: Response) {
         const user = await User.findOne({ email: normalizedEmail });
 
         if (!user) {
-            return res.status(400).json({ message: 'Invalid email or password' });
+            return res.status(404).json({ message: 'User not found' });
         }
 
-        const role = await Role.findById(user.role);
+        const role = user.role ? await Role.findById(user.role) : null;
+        const canBeBanned = !role?.permissions?.some(permission =>
+            PROTECTED_PERMISSIONS.includes(permission)
+        );
 
-        if (role?.isSystem) {
-            return res.status(403).json({ message: 'You cannot ban a user have system role' });
+        if (!canBeBanned) {
+            return res.status(403).json({ message: 'Admin accounts cannot be banned' });
         }
 
         user.isBanned = isBannedBool;
@@ -48,10 +53,10 @@ export async function banUserHandler(req: Request, res: Response) {
             });
         }
 
-        return res.json({ message: `User ${isBanned ? 'banned' : 'unbanned'} successfully` });
+        return res.json({ message: `User ${isBannedBool ? 'banned' : 'unbanned'} successfully` });
     } catch (error) {
         console.error(error);
 
-        res.status(500).json({ message: 'Internal server error' });
+        return res.status(500).json({ message: 'Internal server error' });
     }
 }

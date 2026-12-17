@@ -12,7 +12,6 @@ export interface IRestaurant extends Document {
     image: string;
     ownerId: string;
     phone: number;
-    isVerified: boolean;
     isBanned: boolean;
     autoLocation: RestaurantLocation;
     isOpen: boolean;
@@ -24,6 +23,7 @@ declare global {
             user?: {
                 id: string;
                 role?: string;
+                roleName?: string | null;
                 permissions?: string[];
             };
         }
@@ -48,10 +48,6 @@ const schema = new Schema<IRestaurant>(
         },
         phone: {
             type: Number,
-            required: true,
-        },
-        isVerified: {
-            type: Boolean,
             required: true,
         },
         isBanned: {

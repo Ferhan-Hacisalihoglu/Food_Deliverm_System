@@ -2,11 +2,13 @@ import { connectDB } from './config/db';
 import dotenv from 'dotenv';
 import http from 'http';
 import app from './app';
+import { connectRedis } from './config/redis';
 
 dotenv.config();
 
 async function startServer(){
     await connectDB();
+    await connectRedis();
 
     const server = http.createServer(app);
 

@@ -5,6 +5,7 @@ interface AuthUserResponse {
     user?: {
         id?: string;
         role?: string;
+        roleName?: string | null;
         permissions?: unknown;
     };
 }
@@ -41,6 +42,7 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
         req.user = {
             id: authUser.id,
             role: authUser.role,
+            roleName: typeof authUser.roleName === 'string' ? authUser.roleName : null,
             permissions: Array.isArray(authUser.permissions) &&
                 authUser.permissions.every(permission => typeof permission === 'string')
                 ? authUser.permissions

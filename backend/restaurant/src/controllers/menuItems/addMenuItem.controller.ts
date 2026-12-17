@@ -1,8 +1,7 @@
-import axios from 'axios';
 import { Request, Response } from 'express';
-import getBuffer from '../../config/datauri';
 import MenuItem from '../../models/menuItem.model';
 import { Restaurant } from '../../models/restaurant.model';
+import { uploadImageToUtils } from '../../services/uploadImage';
 import { isValidRestaurantId } from '../restaurant/restaurant.validation';
 
 export async function addMenuItem(req: Request, res: Response) {
@@ -49,36 +48,9 @@ export async function addMenuItem(req: Request, res: Response) {
             return res.status(404).json({ message: 'Restaurant not found' });
         }
 
-        const serviceUrl = process.env.UTILS_SERVICE_URL;
+        const imageUrl = await uploadImageToUtils(req.file);
 
-        if (!serviceUrl) {
-            return res.status(502).json({ message: 'Menu item image upload failed' });
-        }
-
-        let imageUrl: string;
-
-        try {
-            const serviceBaseUrl = serviceUrl.replace(/\/+$/, '');
-            const uploadUrl = serviceBaseUrl.endsWith('/api')
-                ? `${serviceBaseUrl}/upload`
-                : `${serviceBaseUrl}/api/upload`;
-            const fileBuffer = getBuffer(req.file);
-
-            if (!fileBuffer?.content) {
-                return res.status(500).json({ message: 'Failed to create file buffer' });
-            }
-
-            const { data: uploadResponse } = await axios.post<{
-                data?: { secure_url?: string };
-            }>(uploadUrl, { buffer: fileBuffer.content }, { timeout: 30_000 });
-            const uploadedImageUrl = uploadResponse.data?.secure_url;
-
-            if (!uploadedImageUrl) {
-                return res.status(502).json({ message: 'Menu item image upload failed' });
-            }
-            imageUrl = uploadedImageUrl;
-        } catch (error) {
-            console.error('Menu item image upload failed', error);
+        if (!imageUrl) {
             return res.status(502).json({ message: 'Menu item image upload failed' });
         }
 

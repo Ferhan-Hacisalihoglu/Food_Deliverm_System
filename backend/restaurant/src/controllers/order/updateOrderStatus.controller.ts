@@ -46,12 +46,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
             });
         }
 
-        if (nextStatus !== 'cancelled' && order.paymentStatus !== 'paid') {
-            return res.status(409).json({
-                message: 'Order must be paid before restaurant processing'
-            });
-        }
-
         order.status = nextStatus;
         await order.save();
 

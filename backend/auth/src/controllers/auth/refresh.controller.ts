@@ -3,7 +3,9 @@ import { JsonWebTokenError } from 'jsonwebtoken';
 import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { createAccessToken, createRefreshToken, verifyRefreshToken } from '../../lib/token';
+import { renewSession } from '../../lib/session';
 import { refreshCookieOptions } from './auth.helpers';
+import { buildAuthUserPayload } from './authUser';
 
 export async function refreshHandler(req: Request, res: Response) {
     try {
@@ -25,10 +27,17 @@ export async function refreshHandler(req: Request, res: Response) {
             return res.status(403).json({ message: 'Account is banned' });
         }
 
-        const roleId = String(user.role);
+        const sessionActive = await renewSession(payload.sid, payload.sub);
+
+        if (!sessionActive) {
+            res.clearCookie('refreshToken', { path: '/' });
+            return res.status(401).json({ message: 'Session expired' });
+        }
+
         const role = user.role ? await Role.findById(user.role) : null;
-        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? []);
-        const newRefreshToken = createRefreshToken(user.id, roleId);
+        const roleId = user.role ? String(user.role) : '';
+        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? [], payload.sid);
+        const newRefreshToken = createRefreshToken(user.id, roleId, payload.sid);
 
         res.cookie('refreshToken', newRefreshToken, {
             httpOnly: refreshCookieOptions.httpOnly,
@@ -40,11 +49,7 @@ export async function refreshHandler(req: Request, res: Response) {
         return res.status(200).json({
             message: 'Tokens refreshed successfully',
             accessToken: newAccessToken,
-            user: {
-                id: user.id,
-                email: user.email,
-                role: user.role,
-            }
+            user: buildAuthUserPayload(user, role)
         });
     } catch (error) {
         if (error instanceof JsonWebTokenError) {

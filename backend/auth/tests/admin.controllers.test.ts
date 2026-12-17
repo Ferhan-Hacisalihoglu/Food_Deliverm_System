@@ -15,6 +15,7 @@ vi.mock('../src/models/user.model', () => ({
 
 vi.mock('../src/models/role.model', () => ({
     Role: {
+        find: vi.fn(),
         findById: vi.fn()
     }
 }));
@@ -37,6 +38,7 @@ function createResponse() {
 beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(User.findOne).mockResolvedValue(null as never);
+    vi.mocked(Role.find).mockResolvedValue([] as never);
     vi.mocked(Role.findById).mockResolvedValue(null as never);
 });
 
@@ -46,10 +48,14 @@ describe('admin controllers', () => {
             _id: 'user-id',
             email: 'person@example.com',
             role: 'role-id',
+            isBanned: false,
             createdAt: new Date('2026-01-01')
         }];
         const sort = vi.fn().mockResolvedValue(users);
         vi.mocked(User.find).mockReturnValue({ sort } as never);
+        vi.mocked(Role.find).mockResolvedValue([
+            { id: 'role-id', name: 'user', permissions: ['user'] }
+        ] as never);
         const res = createResponse();
 
         await getUsersHandler(createRequest(), res);
@@ -60,6 +66,8 @@ describe('admin controllers', () => {
                 id: 'user-id',
                 email: 'person@example.com',
                 role: 'role-id',
+                roleName: 'user',
+                isBanned: false,
                 createdAt: users[0].createdAt
             }]
         });
@@ -73,7 +81,7 @@ describe('admin controllers', () => {
             save: vi.fn().mockResolvedValue(undefined)
         };
         vi.mocked(User.findOne).mockResolvedValue(user as never);
-        vi.mocked(Role.findById).mockResolvedValue({ isSystem: false } as never);
+        vi.mocked(Role.findById).mockResolvedValue({ permissions: ['seller'] } as never);
         const res = createResponse();
 
         await banUserHandler(createRequest({
@@ -92,14 +100,14 @@ describe('admin controllers', () => {
         expect(res.json).toHaveBeenCalledWith({ message: 'User banned successfully' });
     });
 
-    it('prevents banning system-role accounts', async () => {
+    it('prevents banning admin accounts', async () => {
         const user = {
             role: 'role-id',
             isBanned: false,
             save: vi.fn()
         };
         vi.mocked(User.findOne).mockResolvedValue(user as never);
-        vi.mocked(Role.findById).mockResolvedValue({ isSystem: true } as never);
+        vi.mocked(Role.findById).mockResolvedValue({ permissions: ['admin', 'role'] } as never);
         const res = createResponse();
 
         await banUserHandler(createRequest({

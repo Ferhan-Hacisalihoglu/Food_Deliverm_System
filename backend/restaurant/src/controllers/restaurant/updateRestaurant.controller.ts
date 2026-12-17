@@ -1,8 +1,7 @@
-import axios from 'axios';
 import { Request, Response } from 'express';
-import getBuffer from '../../config/datauri';
 import { Restaurant } from '../../models/restaurant.model';
 import type { RestaurantLocation } from '../../models/restaurant.model';
+import { uploadImageToUtils } from '../../services/uploadImage';
 import { isValidRestaurantId, parseLocation, parsePhoneNumber } from './restaurant.validation';
 
 export async function updateRestaurantHandler(req: Request, res: Response) {
@@ -61,17 +60,7 @@ export async function updateRestaurantHandler(req: Request, res: Response) {
         }
 
         if (req.file) {
-            const fileBuffer = getBuffer(req.file);
-
-            if (!fileBuffer?.content) {
-                return res.status(500).json({ message: 'Failed to create file buffer' });
-            }
-
-            const { data: uploadResponse } = await axios.post(
-                `${process.env.UTILS_SERVICE_URL}/api/upload`,
-                { buffer: fileBuffer.content }
-            );
-            const image = uploadResponse?.data?.secure_url;
+            const image = await uploadImageToUtils(req.file);
 
             if (!image) {
                 return res.status(502).json({ message: 'Image upload failed' });

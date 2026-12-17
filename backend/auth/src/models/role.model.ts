@@ -15,8 +15,6 @@ export interface IRole extends Document {
     description?: string;
     permissions: SystemPermission[];
     isSystem: boolean;
-    resetPasswordToken?: string;
-    resetPasswordExpires?: Date;
 }
 
 const roleSchema = new Schema<IRole>(
@@ -40,14 +38,6 @@ const roleSchema = new Schema<IRole>(
         isSystem: {
             type: Boolean,
             default: false
-        },
-        resetPasswordToken: {
-            type: String,
-            default: undefined,
-        },
-        resetPasswordExpires: {
-            type: Date,
-            default: undefined,
         }
     },
     {

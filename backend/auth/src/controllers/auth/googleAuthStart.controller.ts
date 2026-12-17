@@ -8,6 +8,7 @@ export async function googleAuthStartHandler(req: Request, res: Response) {
             access_type: 'offline',
             prompt: 'consent',
             scope: ['openid', 'email', 'profile'],
+            ...(req.query.frontend ? { state: 'frontend' } : {}),
         });
 
         return res.redirect(url);

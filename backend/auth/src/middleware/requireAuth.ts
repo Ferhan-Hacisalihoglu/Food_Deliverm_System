@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { verifyAccessToken } from '../lib/token';
+import { isSessionActive } from '../lib/session';
 import { User } from '../models/user.model';
 import { Role } from '../models/role.model';
 
@@ -16,6 +17,10 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
         const token = authHeader.split(' ')[1];
 
         const payload = verifyAccessToken(token);
+
+        if (!payload.sid || !(await isSessionActive(payload.sid, payload.sub))) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
 
         const user = await User.findById(payload.sub);
 
@@ -34,6 +39,7 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
             id: user.id,
             email: user.email,
             role: user.role,
+            roleName: role?.name ?? null,
             permissions: role?.permissions ?? [],
         }
 

@@ -55,10 +55,20 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             status: 'ready_for_rider',
-                            paymentStatus: 'paid',
                             riderId: null
                         },
                         { $set: { riderId, status: 'rider_assigned' } },
+                        { runValidators: true }
+                    );
+                    break;
+                case 'rider_picked_up':
+                    result = await Order.updateOne(
+                        {
+                            _id: orderId,
+                            riderId,
+                            status: 'rider_assigned'
+                        },
+                        { $set: { status: 'picked_up' } },
                         { runValidators: true }
                     );
                     break;
@@ -67,7 +77,6 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             riderId,
-                            paymentStatus: 'paid',
                             status: { $in: ['rider_assigned', 'picked_up'] }
                         },
                         { $set: { status: 'delivered' } },
@@ -79,7 +88,6 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             riderId,
-                            paymentStatus: 'paid',
                             status: 'rider_assigned'
                         },
                         { $set: { riderId: null, status: 'ready_for_rider' } },
