@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from 'express';
+import { JsonWebTokenError, TokenExpiredError } from 'jsonwebtoken';
 import { verifyAccessToken } from '../lib/token';
 import { isSessionActive } from '../lib/session';
+import { normalizeTokenVersion } from '../lib/tokenVersion';
 import { User } from '../models/user.model';
 import { Role } from '../models/role.model';
 
@@ -18,6 +20,10 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
 
         const payload = verifyAccessToken(token);
 
+        if (typeof payload.tokenVersion !== 'number') {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
         if (!payload.sid || !(await isSessionActive(payload.sid, payload.sub))) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
@@ -25,6 +31,10 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
         const user = await User.findById(payload.sub);
 
         if (!user) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        if (normalizeTokenVersion(payload.tokenVersion) !== normalizeTokenVersion(user.tokenVersion)) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
 
@@ -46,6 +56,10 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
         next();
 
     } catch (error) {
+        if (error instanceof JsonWebTokenError || error instanceof TokenExpiredError) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
         console.log(error);
 
         return res.status(500).json({ message: 'Internal server error' });

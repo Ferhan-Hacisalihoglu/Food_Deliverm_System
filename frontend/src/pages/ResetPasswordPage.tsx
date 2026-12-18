@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { AuthLayout } from '../components/AuthLayout';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import { LIMITS } from '../lib/validation';
 import {
-  errorAlertClass,
   formClass,
   inputClass,
   labelClass,
@@ -60,15 +60,10 @@ export function ResetPasswordPage() {
 
   return (
     <AuthLayout title="Reset password" subtitle="Choose a new password for your account.">
-      {!token && (
-        <div className={errorAlertClass}>
-          This reset link is invalid.{' '}
-          <Link to="/forgot-password" className={textLinkClass}>
-            Request a new one.
-          </Link>
-        </div>
-      )}
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast
+        type="error"
+        message={!token ? 'This reset link is invalid. Request a new one.' : error}
+      />
 
       <form className={formClass} onSubmit={handleSubmit} noValidate>
         <label className={labelClass}>

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Restaurant } from '../../models/restaurant.model';
+import { bumpRestaurantCacheVersion } from '../../lib/restaurantCache';
 import { isValidRestaurantId } from './restaurant.validation';
 
 export async function updateStatusRestaurantHandler(req: Request, res: Response) {
@@ -28,6 +29,8 @@ export async function updateStatusRestaurantHandler(req: Request, res: Response)
         if (!restaurant) {
             return res.status(404).json({ message: 'Restaurant not found' });
         }
+
+        await bumpRestaurantCacheVersion();
 
         return res.status(200).json({
             message: 'Restaurant status updated successfully',

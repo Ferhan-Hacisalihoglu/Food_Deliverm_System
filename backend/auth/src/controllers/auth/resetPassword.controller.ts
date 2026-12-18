@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { User } from '../../models/user.model';
 import { checkPassword, hashPassword } from '../../lib/hash';
+import { advanceTokenVersion } from '../../lib/tokenVersion';
+import { deleteAllUserSessions } from '../../lib/session';
 
 export async function resetPasswordHandler(req: Request, res: Response) {
     try {
@@ -34,6 +36,8 @@ export async function resetPasswordHandler(req: Request, res: Response) {
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
         await user.save();
+        await advanceTokenVersion(user.id);
+        await deleteAllUserSessions(user.id);
 
         return res.status(200).json({ message: 'Password reset successful' });
     } catch (error) {

@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
+import { Toaster } from './components/Toaster';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { hasRole } from './lib/roles';
+import { hasAnyPermission, hasPermission } from './lib/permissions';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { GoogleFinishPage } from './pages/GoogleFinishPage';
 import { AddressesPage } from './pages/AddressesPage';
-import { AdminPage } from './pages/AdminPage';
+import { AdminComplaintsPage } from './pages/AdminComplaintsPage';
+import { AdminRolesPage } from './pages/AdminRolesPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { CartPage } from './pages/CartPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
@@ -54,7 +57,7 @@ function RoleSelectRoute({ children }: { children: ReactNode }) {
 function SellerRoute({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
-  if (!hasRole(user, 'seller')) return <Navigate to="/" replace />;
+  if (!hasPermission(user, 'seller')) return <Navigate to="/" replace />;
 
   return <>{children}</>;
 }
@@ -62,7 +65,7 @@ function SellerRoute({ children }: { children: ReactNode }) {
 function UserRoute({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
-  if (!hasRole(user, 'user')) return <Navigate to="/" replace />;
+  if (!hasPermission(user, 'user')) return <Navigate to="/" replace />;
 
   return <>{children}</>;
 }
@@ -70,31 +73,41 @@ function UserRoute({ children }: { children: ReactNode }) {
 function RiderRoute({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
-  if (!hasRole(user, 'rider')) return <Navigate to="/" replace />;
+  if (!hasPermission(user, 'rider')) return <Navigate to="/" replace />;
 
   return <>{children}</>;
 }
 
-function AdminRoute({ children }: { children: ReactNode }) {
+function PermissionRoute({ permissions, children }: { permissions: string[]; children: ReactNode }) {
   const { user } = useAuth();
 
-  if (!hasRole(user, 'admin')) return <Navigate to="/" replace />;
+  if (!hasAnyPermission(user, permissions)) return <Navigate to="/" replace />;
 
   return <>{children}</>;
+}
+
+function AdminIndexRoute() {
+  const { user } = useAuth();
+
+  if (hasPermission(user, 'admin')) return <Navigate to="/admin/complaints" replace />;
+  if (hasPermission(user, 'role')) return <Navigate to="/admin/roles" replace />;
+
+  return <Navigate to="/" replace />;
 }
 
 function HomeRoute() {
   const { user } = useAuth();
 
-  if (hasRole(user, 'admin')) return <Navigate to="/admin" replace />;
-  if (hasRole(user, 'seller')) return <Navigate to="/seller" replace />;
-  if (hasRole(user, 'rider')) return <Navigate to="/rider" replace />;
-  if (hasRole(user, 'user')) return <HomePage />;
+  if (hasPermission(user, 'admin')) return <Navigate to="/admin/complaints" replace />;
+  if (hasPermission(user, 'role')) return <Navigate to="/admin/roles" replace />;
+  if (hasPermission(user, 'seller')) return <Navigate to="/seller" replace />;
+  if (hasPermission(user, 'rider')) return <Navigate to="/rider" replace />;
+  if (hasPermission(user, 'user')) return <HomePage />;
 
   return (
     <div className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center shadow-[0_12px_32px_rgba(15,23,42,0.08)]">
       <h1 className="mb-2 text-2xl font-bold text-slate-900">Welcome</h1>
-      <p className="text-sm text-slate-500">There is no home page for your role yet.</p>
+      <p className="text-sm text-slate-500">There is no home page for your permissions yet.</p>
     </div>
   );
 }
@@ -112,6 +125,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Toaster />
         <Routes>
           <Route
             element={
@@ -172,12 +186,29 @@ export default function App() {
                 </RiderRoute>
               }
             />
+            <Route path="/admin" element={<AdminIndexRoute />} />
             <Route
-              path="/admin"
+              path="/admin/complaints"
               element={
-                <AdminRoute>
-                  <AdminPage />
-                </AdminRoute>
+                <PermissionRoute permissions={['admin']}>
+                  <AdminComplaintsPage />
+                </PermissionRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <PermissionRoute permissions={['admin']}>
+                  <AdminUsersPage />
+                </PermissionRoute>
+              }
+            />
+            <Route
+              path="/admin/roles"
+              element={
+                <PermissionRoute permissions={['role']}>
+                  <AdminRolesPage />
+                </PermissionRoute>
               }
             />
           </Route>

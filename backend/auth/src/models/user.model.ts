@@ -10,6 +10,7 @@ export interface IUser extends Document {
     isBanned: boolean;
     createdAt: Date;
     updatedAt: Date;
+    tokenVersion: number;
 }
 
 const userSchema = new Schema<IUser>(
@@ -39,6 +40,16 @@ const userSchema = new Schema<IUser>(
         resetPasswordExpires: {
             type: Date,
             default: undefined,
+        },
+        tokenVersion: {
+            type: Number,
+            default: 0,
+            min: 0,
+            max: 255,
+            validate: {
+                validator: (value: number) => Number.isInteger(value) && value >= 0 && value <= 255,
+                message: 'tokenVersion must be an integer between 0 and 255'
+            }
         },
         isBanned: {
             type: Boolean,

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Restaurant } from '../../models/restaurant.model';
+import { bumpRestaurantCacheVersion } from '../../lib/restaurantCache';
 import { isValidRestaurantId } from './restaurant.validation';
 
 export async function updateUserBanStatusHandler(req: Request, res: Response) {
@@ -19,6 +20,8 @@ export async function updateUserBanStatusHandler(req: Request, res: Response) {
             { ownerId: userId },
             { $set: { isBanned } }
         );
+
+        await bumpRestaurantCacheVersion();
 
         return res.status(200).json({
             message: 'Restaurant ban status updated',

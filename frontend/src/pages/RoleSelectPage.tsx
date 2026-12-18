@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getSelectableRolesRequest, type RoleOption } from '../api/roles';
 import { AuthLayout } from '../components/AuthLayout';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
-import { errorAlertClass, primaryButtonClass, subtitleClass } from '../ui';
+import { primaryButtonClass, subtitleClass } from '../ui';
 
 export function RoleSelectPage() {
   const { selectRole } = useAuth();
@@ -63,7 +64,7 @@ export function RoleSelectPage() {
 
   return (
     <AuthLayout title="Choose a role" subtitle="Pick the role you want to use in the app.">
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="error" message={error} />
 
       {loading ? (
         <p className={`${subtitleClass} mb-5`}>Loading roles...</p>

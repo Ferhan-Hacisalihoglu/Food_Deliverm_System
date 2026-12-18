@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getRestaurantOrdersRequest, updateOrderStatusRequest } from '../api/orders';
 import { getMyRestaurantsRequest } from '../api/restaurants';
+import { AlertToast } from '../components/Toaster';
 import { LIMITS, sanitizeText } from '../lib/validation';
 import type { Order, OrderStatus } from '../types/order';
 import type { Restaurant } from '../types/restaurant';
@@ -12,14 +13,12 @@ import {
   cardClass,
   dangerButtonClass,
   emptyStateClass,
-  errorAlertClass,
   inputClass,
   itemMetaClass,
   pageTitleClass,
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 
@@ -252,8 +251,8 @@ export function SellerOrdersPage() {
         </button>
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {loading ? (
         <p className={subtitleClass}>Loading restaurants...</p>

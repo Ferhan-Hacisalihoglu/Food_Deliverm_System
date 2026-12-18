@@ -12,13 +12,19 @@ export interface CreateRestaurantInput {
   image: File;
 }
 
-export function getNearbyRestaurantsRequest(latitude: number, longitude: number) {
-  const params = new URLSearchParams({
-    latitude: String(latitude),
-    longitude: String(longitude),
-  });
+export function getNearbyRestaurantsRequest(latitude?: number, longitude?: number) {
+  const params = new URLSearchParams();
 
-  return apiRequest<{ restaurants: Restaurant[] }>(`/api/restaurants/nearby?${params.toString()}`);
+  if (typeof latitude === 'number' && typeof longitude === 'number') {
+    params.set('latitude', String(latitude));
+    params.set('longitude', String(longitude));
+  }
+
+  const query = params.toString();
+
+  return apiRequest<{ restaurants: Restaurant[] }>(
+    `/api/restaurants/nearby${query ? `?${query}` : ''}`,
+  );
 }
 
 export function getMyRestaurantsRequest() {

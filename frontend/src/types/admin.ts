@@ -21,7 +21,7 @@ export interface AdminUser {
   id: string;
   email: string;
   role: string | null;
-  roleName: string | null;
+  permissions: string[];
   isBanned: boolean;
   createdAt: string;
 }

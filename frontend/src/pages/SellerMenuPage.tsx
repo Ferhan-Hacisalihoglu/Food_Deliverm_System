@@ -9,12 +9,12 @@ import {
   updateMenuItemRequest,
 } from '../api/menuItems';
 import { getMyRestaurantsRequest } from '../api/restaurants';
+import { AlertToast } from '../components/Toaster';
 import type { MenuItem, Restaurant } from '../types/restaurant';
 import {
   badgeClosedClass,
   badgeOpenClass,
   emptyStateClass,
-  errorAlertClass,
   formClass,
   formLabelClass,
   formRowClass,
@@ -24,7 +24,6 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 import {
@@ -270,7 +269,7 @@ export function SellerMenuPage() {
   if (error && !restaurant) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div className={errorAlertClass}>{error}</div>
+        <AlertToast type="error" message={error} />
         <Link to="/seller" className={textLinkClass}>
           Back to seller panel
         </Link>
@@ -282,11 +281,11 @@ export function SellerMenuPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link
-        to="/seller"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 no-underline transition hover:text-red-600"
-      >
-        <span aria-hidden="true">←</span> Back to my restaurant
+      <Link to="/seller" className={`${secondaryButtonClass} mb-4`}>
+        <span aria-hidden="true" className="mr-1.5">
+          ←
+        </span>
+        Back to my restaurant
       </Link>
 
       <div className="mt-4 mb-6 flex flex-col gap-5 overflow-hidden rounded-2xl bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center">
@@ -314,8 +313,8 @@ export function SellerMenuPage() {
         </div>
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {!formMode && (
         <button type="button" className={`${primaryButtonClass} mb-6 w-full sm:w-auto`} onClick={openAddForm}>
@@ -333,7 +332,7 @@ export function SellerMenuPage() {
               Cancel
             </button>
           </div>
-          {formError && <div className={errorAlertClass}>{formError}</div>}
+          <AlertToast type="error" message={formError} />
 
           <form className={formClass} onSubmit={handleSubmit} noValidate>
             <div className={formRowClass}>

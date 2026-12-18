@@ -1,7 +1,8 @@
 import { Navigate } from 'react-router-dom';
 import { AuthLayout } from '../components/AuthLayout';
 import { useAuth } from '../context/AuthContext';
-import { errorAlertClass, primaryButtonClass } from '../ui';
+import { AlertToast } from '../components/Toaster';
+import { primaryButtonClass } from '../ui';
 
 export function GoogleFinishPage() {
   const { user, loading } = useAuth();
@@ -20,7 +21,7 @@ export function GoogleFinishPage() {
 
   return (
     <AuthLayout title="Google sign in failed" subtitle="We could not complete Google sign in.">
-      <div className={errorAlertClass}>Please try again.</div>
+      <AlertToast type="error" message="Please try again." />
       <a className={`${primaryButtonClass} block w-full`} href="/login">
         Back to sign in
       </a>

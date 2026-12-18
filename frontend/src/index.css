@@ -163,3 +163,85 @@
 .dark .leaflet-control-attribution a {
   color: #cbd5e1;
 }
+
+/* Permission option cards. Explicit colors keep descriptions readable in both themes. */
+.permission-option {
+  border-color: #e2e8f0;
+  background-color: #ffffff;
+}
+
+.permission-option:hover {
+  border-color: #cbd5e1;
+}
+
+.permission-option--checked {
+  border-color: #fca5a5;
+  background-color: rgb(254 242 242 / 0.6);
+}
+
+.permission-title {
+  color: #0f172a;
+}
+
+.permission-description {
+  color: #475569;
+}
+
+.dark .permission-option {
+  border-color: #475569;
+  background-color: #0f172a;
+}
+
+.dark .permission-option:hover {
+  border-color: #64748b;
+}
+
+.dark .permission-option--checked {
+  border-color: #f87171;
+  background-color: rgb(220 38 38 / 0.15);
+}
+
+.dark .permission-title {
+  color: #f1f5f9;
+}
+
+.dark .permission-description {
+  color: #cbd5e1;
+}
+
+/* Toast notifications. Explicit colors keep them readable in both themes. */
+.toast--success {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.toast--error {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.toast--info {
+  background-color: #e0f2fe;
+  color: #075985;
+  border: 1px solid #7dd3fc;
+}
+
+.dark .toast--success {
+  background-color: #14532d;
+  color: #dcfce7;
+  border-color: #166534;
+}
+
+.dark .toast--error {
+  background-color: #7f1d1d;
+  color: #fee2e2;
+  border-color: #991b1b;
+}
+
+.dark .toast--info {
+  background-color: #0c4a6e;
+  color: #e0f2fe;
+  border-color: #075985;
+}

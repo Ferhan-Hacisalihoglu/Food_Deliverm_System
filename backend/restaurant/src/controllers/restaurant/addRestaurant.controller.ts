@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Restaurant } from '../../models/restaurant.model';
 import { uploadImageToUtils } from '../../services/uploadImage';
+import { bumpRestaurantCacheVersion } from '../../lib/restaurantCache';
 import { parseLocation, parsePhoneNumber } from './restaurant.validation';
 
 export async function addRestaurantHandler(req: Request, res: Response) {
@@ -45,6 +46,8 @@ export async function addRestaurantHandler(req: Request, res: Response) {
             ownerId: req.user.id,
             autoLocation: location
         });
+
+        await bumpRestaurantCacheVersion();
 
         return res.status(201).json({
             message: 'Restaurant created successfully',

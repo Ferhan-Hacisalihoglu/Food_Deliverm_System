@@ -8,18 +8,17 @@ import {
   getRiderOrdersRequest,
   pickUpRiderOrderRequest,
 } from '../api/rider';
+import { AlertToast } from '../components/Toaster';
 import type { OrderStatus, RiderOrder } from '../types/order';
 import {
   badgeBaseClass,
   cardClass,
   emptyStateClass,
-  errorAlertClass,
   itemMetaClass,
   pageTitleClass,
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
 } from '../ui';
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -205,8 +204,8 @@ export function RiderPage() {
         Available orders are shown within 50 km of your location.
       </p>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {loading ? (
         <p className={subtitleClass}>Loading deliveries...</p>

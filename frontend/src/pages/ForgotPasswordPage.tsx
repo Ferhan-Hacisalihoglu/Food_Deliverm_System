@@ -2,15 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { AuthLayout } from '../components/AuthLayout';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import { LIMITS, isValidEmail, sanitizeText } from '../lib/validation';
 import {
-  errorAlertClass,
   formClass,
   inputClass,
   labelClass,
   primaryButtonClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 
@@ -51,8 +50,8 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout title="Forgot password" subtitle="Enter your email to get a reset link.">
-      {message && <div className={successAlertClass}>{message}</div>}
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="success" message={message} />
+      <AlertToast type="error" message={error} />
 
       <form className={formClass} onSubmit={handleSubmit} noValidate>
         <label className={labelClass}>

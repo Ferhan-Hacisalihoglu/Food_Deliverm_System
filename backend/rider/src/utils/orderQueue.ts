@@ -7,23 +7,32 @@ export type RiderOrderEventType =
     | 'rider_delivered'
     | 'rider_cancelled';
 
-export const RIDER_ORDER_REDIS_QUEUE = 'rider:order-events';
+export const ORDER_EVENTS_REDIS_STREAM = 'order:events';
+export const ORDER_EVENTS_REDIS_QUEUE = ORDER_EVENTS_REDIS_STREAM;
+const STREAM_MAX_LENGTH = 10_000;
 
 export async function enqueueRiderOrderEvent(
     type: RiderOrderEventType,
     orderId: string,
     riderId: string
 ) {
-    if (!process.env.ORDER_QUEUE) {
-        throw new Error('Order queue is not configured');
-    }
-
-    await getRedisClient().lPush(
-        RIDER_ORDER_REDIS_QUEUE,
-        JSON.stringify({
-            eventId: randomUUID(),
-            type,
-            data: { orderId, riderId }
-        })
+    await getRedisClient().xAdd(
+        ORDER_EVENTS_REDIS_STREAM,
+        '*',
+        {
+            event: JSON.stringify({
+                eventId: randomUUID(),
+                type,
+                destination: 'orders',
+                data: { orderId, riderId }
+            })
+        },
+        {
+            TRIM: {
+                strategy: 'MAXLEN',
+                strategyModifier: '~',
+                threshold: STREAM_MAX_LENGTH
+            }
+        }
     );
 }

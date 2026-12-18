@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { createComplaintRequest } from '../api/complaints';
+import { AlertToast } from '../components/Toaster';
 import { getMyOrdersRequest } from '../api/orders';
 import { LIMITS, sanitizeText } from '../lib/validation';
 import type { Order, OrderStatus, PaymentStatus } from '../types/order';
@@ -11,7 +12,6 @@ import {
   badgeOpenClass,
   cardClass,
   emptyStateClass,
-  errorAlertClass,
   formClass,
   formLabelClass,
   inputClass,
@@ -22,7 +22,6 @@ import {
   secondaryButtonClass,
   smallSecondaryButtonClass,
   subtitleClass,
-  successAlertClass,
 } from '../ui';
 
 const statusLabels: Record<OrderStatus, string> = {
@@ -91,7 +90,7 @@ function OrderCard({
         <span>
           Deliver to: {sanitizeText(order.deliveryAddress.formattedAddress, LIMITS.address)}
         </span>
-        <span className="whitespace-nowrap">
+        <span>
           Subtotal ${Number(order.subTotal).toFixed(2)} · Delivery $
           {Number(order.deliveryFee).toFixed(2)} ·{' '}
           <strong className="text-slate-900">
@@ -214,8 +213,8 @@ export function OrdersPage() {
         <p className={subtitleClass}>Track your orders and payment status.</p>
       </div>
 
-      {message && <div className={successAlertClass}>{message}</div>}
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="success" message={message} />
+      <AlertToast type="error" message={error} />
 
       {reportOrderId && (
         <div className={panelClass}>
@@ -223,7 +222,7 @@ export function OrdersPage() {
           <p className={`${subtitleClass} mb-4`}>
             Tell the admin what went wrong with the restaurant or the rider.
           </p>
-          {reportError && <div className={errorAlertClass}>{reportError}</div>}
+          <AlertToast type="error" message={reportError} />
           <form className={formClass} onSubmit={handleReportSubmit} noValidate>
             <label className={formLabelClass}>
               Title

@@ -5,11 +5,13 @@ import { Role } from '../src/models/role.model';
 import { banUserHandler } from '../src/controllers/admin/banUser.controller';
 import { getUsersHandler } from '../src/controllers/admin/getUsers.controller';
 import { syncRestaurantBanStatus } from '../src/services/restaurantBanStatus';
+import { deleteAllUserSessions } from '../src/lib/session';
 
 vi.mock('../src/models/user.model', () => ({
     User: {
         find: vi.fn(),
-        findOne: vi.fn()
+        findOne: vi.fn(),
+        findByIdAndUpdate: vi.fn()
     }
 }));
 
@@ -22,6 +24,10 @@ vi.mock('../src/models/role.model', () => ({
 
 vi.mock('../src/services/restaurantBanStatus', () => ({
     syncRestaurantBanStatus: vi.fn()
+}));
+
+vi.mock('../src/lib/session', () => ({
+    deleteAllUserSessions: vi.fn()
 }));
 
 function createRequest(values: Record<string, unknown> = {}) {
@@ -38,8 +44,10 @@ function createResponse() {
 beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(User.findOne).mockResolvedValue(null as never);
+    vi.mocked(User.findByIdAndUpdate).mockResolvedValue({ tokenVersion: 1 } as never);
     vi.mocked(Role.find).mockResolvedValue([] as never);
     vi.mocked(Role.findById).mockResolvedValue(null as never);
+    vi.mocked(deleteAllUserSessions).mockResolvedValue(undefined);
 });
 
 describe('admin controllers', () => {
@@ -67,6 +75,7 @@ describe('admin controllers', () => {
                 email: 'person@example.com',
                 role: 'role-id',
                 roleName: 'user',
+                permissions: ['user'],
                 isBanned: false,
                 createdAt: users[0].createdAt
             }]
@@ -92,6 +101,7 @@ describe('admin controllers', () => {
         expect(User.findOne).toHaveBeenCalledWith({ email: 'person@example.com' });
         expect(user.isBanned).toBe(true);
         expect(user.save).toHaveBeenCalled();
+        expect(deleteAllUserSessions).toHaveBeenCalledWith('user-id');
         expect(syncRestaurantBanStatus).toHaveBeenCalledWith(
             'user-id',
             true,

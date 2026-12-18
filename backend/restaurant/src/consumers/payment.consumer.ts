@@ -1,6 +1,12 @@
 import { isValidObjectId } from 'mongoose';
 import { getChannel } from '../config/rabbitmq';
+import { getPaymentQueue } from '../config/queues';
 import Order from '../models/order.model';
+import {
+    assertQueueWithRetry,
+    retryOrDeadLetter,
+    sendToDeadLetterQueue
+} from './queueHelpers';
 
 interface PaymentEvent {
     type?: string;
@@ -11,13 +17,13 @@ interface PaymentEvent {
 
 export async function consumePaymentEvents() {
     const channel = getChannel();
-    const queue = process.env.PAYMENT_QUEUE;
+    const queue = getPaymentQueue();
 
-    if (!channel || !queue) {
-        throw new Error('Payment queue is not configured');
+    if (!channel) {
+        throw new Error('RabbitMQ channel is not available');
     }
 
-    await channel.assertQueue(queue, { durable: true });
+    await assertQueueWithRetry(channel, queue);
     await channel.prefetch(10);
     await channel.consume(queue, async message => {
         if (!message) {
@@ -28,8 +34,8 @@ export async function consumePaymentEvents() {
         try {
             event = JSON.parse(message.content.toString()) as PaymentEvent;
         } catch (error) {
-            console.error('Discarding invalid payment message:', error);
-            channel.ack(message);
+            console.error('Sending invalid payment message to DLQ:', error);
+            await sendToDeadLetterQueue(channel, queue, message);
             return;
         }
 
@@ -39,25 +45,29 @@ export async function consumePaymentEvents() {
             typeof orderId !== 'string' ||
             !isValidObjectId(orderId)
         ) {
-            console.error('Discarding unsupported or invalid payment event');
-            channel.ack(message);
+            console.error('Sending unsupported or invalid payment event to DLQ');
+            await sendToDeadLetterQueue(channel, queue, message);
             return;
         }
 
         try {
             const result = await Order.updateOne(
-                { _id: orderId },
+                {
+                    _id: orderId,
+                    status: { $ne: 'cancelled' },
+                    paymentStatus: { $ne: 'paid' }
+                },
                 { $set: { paymentStatus: 'paid' } }
             );
 
             if (result.matchedCount === 0) {
-                console.error(`Payment event references missing order ${orderId}`);
+                console.warn(`Payment event did not update order ${orderId}`);
             }
 
             channel.ack(message);
         } catch (error) {
             console.error(`Failed to process payment event for order ${orderId}:`, error);
-            channel.nack(message, false, true);
+            await retryOrDeadLetter(channel, queue, message, error);
         }
     });
 

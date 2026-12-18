@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getNearbyRestaurantsRequest } from '../api/restaurants';
+import { AlertToast } from '../components/Toaster';
+import { toast } from '../lib/toast';
 import { LIMITS, safeImageUrl, sanitizeText } from '../lib/validation';
 import type { Restaurant } from '../types/restaurant';
 import {
@@ -9,7 +11,6 @@ import {
   badgeOpenClass,
   cardClass,
   emptyStateClass,
-  errorAlertClass,
   inputClass,
   itemDescriptionClass,
   itemMetaClass,
@@ -31,7 +32,7 @@ export function HomePage() {
   useEffect(() => {
     let active = true;
 
-    async function load(latitude: number, longitude: number) {
+    async function load(latitude?: number, longitude?: number) {
       try {
         const data = await getNearbyRestaurantsRequest(latitude, longitude);
 
@@ -53,22 +54,22 @@ export function HomePage() {
     setError(null);
 
     if (!navigator.geolocation) {
-      setError('Location is not supported by this browser.');
-      setLoading(false);
-      return;
+      toast.info('Location is not supported. Showing all restaurants.');
+      void load();
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          void load(position.coords.latitude, position.coords.longitude);
+        },
+        () => {
+          if (!active) return;
+
+          toast.info('Location unavailable. Showing all restaurants.');
+          void load();
+        },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60_000 },
+      );
     }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        void load(position.coords.latitude, position.coords.longitude);
-      },
-      () => {
-        if (!active) return;
-
-        setError('Could not get your location. Allow location access and try again.');
-        setLoading(false);
-      },
-    );
 
     return () => {
       active = false;
@@ -108,7 +109,7 @@ export function HomePage() {
         </button>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:flex-row">
+      <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.06)] sm:flex-row sm:p-4">
         <input
           type="search"
           className={inputClass}
@@ -130,7 +131,7 @@ export function HomePage() {
         </select>
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="error" message={error} />
 
       {loading ? (
         <p className={subtitleClass}>Loading restaurants...</p>
@@ -149,7 +150,7 @@ export function HomePage() {
               <img
                 src={safeImageUrl(restaurant.image)}
                 alt={restaurant.name}
-                className="h-40 w-full bg-slate-100 object-cover"
+                className="h-36 w-full bg-slate-100 object-cover sm:h-40"
               />
               <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2.5">

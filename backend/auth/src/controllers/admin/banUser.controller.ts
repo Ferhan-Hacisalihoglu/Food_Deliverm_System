@@ -2,6 +2,8 @@ import { Request, Response } from 'express';
 import { User } from '../../models/user.model';
 import { Role } from '../../models/role.model';
 import { syncRestaurantBanStatus } from '../../services/restaurantBanStatus';
+import { advanceTokenVersion } from '../../lib/tokenVersion';
+import { deleteAllUserSessions } from '../../lib/session';
 
 const PROTECTED_PERMISSIONS = ['admin', 'role'];
 
@@ -38,6 +40,10 @@ export async function banUserHandler(req: Request, res: Response) {
 
         user.isBanned = isBannedBool;
         await user.save();
+        await advanceTokenVersion(user.id);
+        if (isBannedBool) {
+            await deleteAllUserSessions(user.id);
+        }
 
         try {
             await syncRestaurantBanStatus(

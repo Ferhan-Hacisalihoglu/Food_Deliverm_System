@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { AlertToast } from '../components/Toaster';
 import {
   cardClass,
-  errorAlertClass,
   pageTitleClass,
   secondaryButtonClass,
-  successAlertClass,
 } from '../ui';
 
 export function MePage() {
@@ -39,15 +38,15 @@ export function MePage() {
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 px-3 py-2.5">
-            <dt className="text-sm text-slate-500">Role</dt>
+            <dt className="text-sm text-slate-500">Permissions</dt>
             <dd className="text-right text-sm font-semibold break-words text-slate-900">
-              {user?.roleName ?? user?.role ?? 'Not selected'}
+              {user?.permissions?.length ? user.permissions.join(', ') : 'None'}
             </dd>
           </div>
         </dl>
 
-        {message && <div className={successAlertClass}>{message}</div>}
-        {error && <div className={errorAlertClass}>{error}</div>}
+        <AlertToast type="success" message={message} />
+        <AlertToast type="error" message={error} />
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <button

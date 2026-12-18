@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleButton } from '../components/GoogleButton';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import { LIMITS, isValidEmail, sanitizeText } from '../lib/validation';
 import {
-  errorAlertClass,
   formClass,
   inputClass,
   labelClass,
@@ -68,7 +68,7 @@ export function RegisterPage() {
 
   return (
     <AuthLayout title="Create account" subtitle="Enter your details to get started.">
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="error" message={error} />
 
       <form className={formClass} onSubmit={handleSubmit} noValidate>
         <label className={labelClass}>

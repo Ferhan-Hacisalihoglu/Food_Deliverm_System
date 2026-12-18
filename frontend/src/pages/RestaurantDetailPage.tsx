@@ -4,6 +4,7 @@ import { ApiError } from '../api/client';
 import { addToCartRequest } from '../api/cart';
 import { getMenuItemsRequest } from '../api/menuItems';
 import { getRestaurantRequest } from '../api/restaurants';
+import { AlertToast } from '../components/Toaster';
 import { safeImageUrl } from '../lib/validation';
 import type { MenuItem, Restaurant } from '../types/restaurant';
 import {
@@ -11,13 +12,11 @@ import {
   badgeOpenClass,
   cardClass,
   emptyStateClass,
-  errorAlertClass,
   itemDescriptionClass,
   itemMetaClass,
   pageTitleClass,
   primaryButtonClass,
   subtitleClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 
@@ -99,7 +98,7 @@ export function RestaurantDetailPage() {
   if (error || !restaurant) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div className={errorAlertClass}>{error ?? 'Restaurant not found.'}</div>
+        <AlertToast type="error" message={error ?? 'Restaurant not found.'} />
         <Link to="/" className={textLinkClass}>
           Back to restaurants
         </Link>
@@ -118,8 +117,8 @@ export function RestaurantDetailPage() {
         </Link>
       </div>
 
-      {cartError && <div className={`${errorAlertClass} mt-4`}>{cartError}</div>}
-      {cartMessage && <div className={`${successAlertClass} mt-4`}>{cartMessage}</div>}
+      <AlertToast type="error" message={cartError} />
+      <AlertToast type="success" message={cartMessage} />
 
       <div className={`${cardClass} mt-5 mb-2 flex flex-col gap-6 p-5 sm:flex-row sm:items-start`}>
         <img

@@ -2,19 +2,28 @@ import { connectDB } from './config/db';
 import dotenv from 'dotenv';
 import http from 'http';
 import app from './app';
-import { connectRabbitMq } from './config/rabbitmq';
+import { connectRabbitMq, onRabbitMqReconnect } from './config/rabbitmq';
+import { connectRedis } from './config/redis';
 import { consumePaymentEvents } from './consumers/payment.consumer';
 import { consumeRiderOrderEvents } from './consumers/order.consumer';
+import { consumeOrderLifecycleEvents } from './consumers/lifecycle.consumer';
 
 dotenv.config();
 
+async function startConsumers() {
+    await consumePaymentEvents();
+    await consumeRiderOrderEvents();
+    await consumeOrderLifecycleEvents();
+}
+
+onRabbitMqReconnect(startConsumers);
+
 async function connectMessaging() {
     try {
+        await connectRedis();
         await connectRabbitMq();
-        await consumePaymentEvents();
-        await consumeRiderOrderEvents();
     } catch (error) {
-        console.error('RabbitMQ connection failed. Retrying in 5 seconds...', error instanceof Error ? error.message : error);
+        console.error('Messaging connection failed. Retrying in 5 seconds...', error instanceof Error ? error.message : error);
         setTimeout(() => void connectMessaging(), 5000);
     }
 }

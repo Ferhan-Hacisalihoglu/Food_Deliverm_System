@@ -5,6 +5,7 @@ import { Role } from '../../models/role.model';
 import { checkPassword } from '../../lib/hash';
 import { createAccessToken, createRefreshToken } from '../../lib/token';
 import { createSession } from '../../lib/session';
+import { advanceTokenVersion } from '../../lib/tokenVersion';
 import { refreshCookieOptions } from './auth.helpers';
 import { buildAuthUserPayload } from './authUser';
 
@@ -38,9 +39,10 @@ export async function loginHandler(req: Request, res: Response) {
 
         const roleId = String(user.role);
         const role = user.role ? await Role.findById(user.role) : null;
+        const tokenVersion = await advanceTokenVersion(user.id);
         const sessionId = await createSession(user.id);
-        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? [], sessionId);
-        const newRefreshToken = createRefreshToken(user.id, roleId, sessionId);
+        const newAccessToken = createAccessToken(user.id, roleId, role?.permissions ?? [], sessionId, tokenVersion);
+        const newRefreshToken = createRefreshToken(user.id, roleId, sessionId, tokenVersion);
 
         res.cookie('refreshToken', newRefreshToken, refreshCookieOptions);
 

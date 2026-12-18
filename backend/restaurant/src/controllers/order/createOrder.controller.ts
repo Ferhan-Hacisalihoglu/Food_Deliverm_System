@@ -3,9 +3,10 @@ import { isValidObjectId } from 'mongoose';
 import Address from '../../models/address.model';
 import Cart from '../../models/cart.model';
 import MenuItem from '../../models/menuItem.model';
-import Order from '../../models/order.model';
+import Order, { IOrder, IOrderItem } from '../../models/order.model';
 import { Restaurant } from '../../models/restaurant.model';
 import { calculateDistanceKm, isCoordinatePair } from '../../utils/geo';
+import { createOrderOutboxEvent } from '../../utils/orderOutbox';
 
 const FREE_DELIVERY_THRESHOLD = 100;
 const DELIVERY_FEE = 10;
@@ -19,18 +20,19 @@ export async function createOrder(req: Request, res: Response) {
         if (!req.user) {
             return res.status(401).json({ message: 'Unauthorized' });
         }
+        const userId = req.user.id;
 
         const { addressId } = req.body ?? {};
         if (!isValidObjectId(addressId)) {
             return res.status(400).json({ message: 'A valid address id is required' });
         }
 
-        const address = await Address.findOne({ _id: addressId, userId: req.user.id });
+        const address = await Address.findOne({ _id: addressId, userId });
         if (!address) {
             return res.status(404).json({ message: 'Delivery address not found' });
         }
 
-        const cartItems = await Cart.find({ userId: req.user.id }).sort({ createdAt: 1 });
+        const cartItems = await Cart.find({ userId }).sort({ createdAt: 1 });
         if (!cartItems.length) {
             return res.status(400).json({ message: 'Cart is empty' });
         }
@@ -51,7 +53,7 @@ export async function createOrder(req: Request, res: Response) {
             return res.status(409).json({ message: 'Restaurant is unavailable' });
         }
 
-        const orderItems = [];
+        const orderItems: IOrderItem[] = [];
         for (const cartItem of cartItems) {
             const menuItem = await MenuItem.findById(cartItem.itemId);
             if (
@@ -101,26 +103,52 @@ export async function createOrder(req: Request, res: Response) {
             [addressLongitude, addressLatitude]
         );
 
-        const order = await Order.create({
-            userId: req.user.id,
-            restaurantId: restaurant._id,
-            restaurantName: restaurant.name,
-            riderAmount: deliveryFee,
-            distance,
-            items: orderItems,
-            subTotal,
-            deliveryFee,
-            totalAmount: roundCurrency(subTotal + deliveryFee),
-            addressId: address._id,
-            deliveryAddress: {
-                formattedAddress: address.formatAddress,
-                mobile: address.mobile,
-                latitude: addressLatitude,
-                longitude: addressLongitude
-            }
-        });
+        const session = await Order.startSession();
+        let order: IOrder | undefined;
+        try {
+            await session.withTransaction(async () => {
+                const createdOrders = await Order.create([{
+                    userId,
+                    restaurantId: restaurant._id,
+                    restaurantName: restaurant.name,
+                    riderAmount: deliveryFee,
+                    distance,
+                    items: orderItems,
+                    subTotal,
+                    deliveryFee,
+                    totalAmount: roundCurrency(subTotal + deliveryFee),
+                    addressId: address._id,
+                    deliveryAddress: {
+                        formattedAddress: address.formatAddress,
+                        mobile: address.mobile,
+                        latitude: addressLatitude,
+                        longitude: addressLongitude
+                    },
+                    paymentStatus: 'paid'
+                }], { session });
+                const createdOrder = createdOrders[0];
+                order = createdOrder;
 
-        await Cart.deleteMany({ userId: req.user.id });
+                await Cart.deleteMany({
+                    userId,
+                    _id: { $in: cartItems.map(item => item._id) }
+                }, { session });
+
+                await createOrderOutboxEvent(session, 'order_created', {
+                    orderId: String(createdOrder._id),
+                    userId,
+                    restaurantId: String(restaurant._id),
+                    status: createdOrder.status,
+                    paymentStatus: createdOrder.paymentStatus
+                });
+            });
+        } finally {
+            await session.endSession();
+        }
+
+        if (!order) {
+            throw new Error('Order transaction completed without creating an order');
+        }
 
         return res.status(201).json({ message: 'Order created', order });
     } catch (error) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { LocationPickerMap } from '../components/LocationPickerMap';
+import { AlertToast } from '../components/Toaster';
 import {
   LIMITS,
   safeImageUrl,
@@ -22,7 +23,6 @@ import {
   badgeClosedClass,
   badgeOpenClass,
   dangerButtonClass,
-  errorAlertClass,
   formClass,
   formLabelClass,
   formRowClass,
@@ -34,7 +34,6 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
 } from '../ui';
 
 export function SellerPage() {
@@ -271,8 +270,8 @@ export function SellerPage() {
         <p className={subtitleClass}>Manage your restaurant and menu.</p>
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {(formMode === 'edit' || (!loading && restaurants.length === 0)) && (
         <div ref={formRef} className={`${panelClass} scroll-mt-6`}>
@@ -286,7 +285,7 @@ export function SellerPage() {
               </button>
             )}
           </div>
-          {formError && <div className={errorAlertClass}>{formError}</div>}
+          <AlertToast type="error" message={formError} />
 
           <form className={formClass} onSubmit={handleSubmit} noValidate>
             <label className={formLabelClass}>

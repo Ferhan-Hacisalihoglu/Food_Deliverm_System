@@ -8,7 +8,7 @@ import {
     verifyAccessToken,
     verifyRefreshToken
 } from '../src/lib/token';
-import { createSession, deleteSession, isSessionActive, renewSession } from '../src/lib/session';
+import { createSession, deleteAllUserSessions, deleteSession, isSessionActive, renewSession } from '../src/lib/session';
 import { getGoogleClient } from '../src/controllers/auth/auth.helpers';
 import { registerHandler } from '../src/controllers/auth/register.controller';
 import { loginHandler } from '../src/controllers/auth/login.controller';
@@ -19,6 +19,7 @@ import { resetPasswordHandler } from '../src/controllers/auth/resetPassword.cont
 import { googleAuthStartHandler } from '../src/controllers/auth/googleAuthStart.controller';
 import { googleAuthCallbackHandler } from '../src/controllers/auth/googleAuthCallback.controller';
 import requireAuth from '../src/middleware/requireAuth';
+import { nextTokenVersion, normalizeTokenVersion } from '../src/lib/tokenVersion';
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { JsonWebTokenError } from 'jsonwebtoken';
@@ -27,6 +28,7 @@ vi.mock('../src/models/user.model', () => ({
     User: {
         findOne: vi.fn(),
         findById: vi.fn(),
+        findByIdAndUpdate: vi.fn(),
         create: vi.fn()
     }
 }));
@@ -54,6 +56,7 @@ vi.mock('../src/lib/token', () => ({
 vi.mock('../src/lib/session', () => ({
     createSession: vi.fn(),
     deleteSession: vi.fn(),
+    deleteAllUserSessions: vi.fn(),
     isSessionActive: vi.fn(),
     renewSession: vi.fn()
 }));
@@ -110,6 +113,7 @@ beforeEach(() => {
 
     vi.mocked(User.findOne).mockResolvedValue(null as never);
     vi.mocked(User.findById).mockResolvedValue(null as never);
+    vi.mocked(User.findByIdAndUpdate).mockResolvedValue({ tokenVersion: 1 } as never);
     vi.mocked(User.create).mockResolvedValue(null as never);
     vi.mocked(Role.findOne).mockResolvedValue(null as never);
     vi.mocked(Role.findById).mockResolvedValue({ permissions: [] } as never);
@@ -122,11 +126,17 @@ beforeEach(() => {
     vi.mocked(verifyAccessToken).mockReturnValue({
         sub: 'user-id',
         role: 'role-id',
-        sid: 'session-id'
+        sid: 'session-id',
+        tokenVersion: 0
     } as never);
-    vi.mocked(verifyRefreshToken).mockReturnValue({ sub: 'user-id', sid: 'session-id' } as never);
+    vi.mocked(verifyRefreshToken).mockReturnValue({
+        sub: 'user-id',
+        sid: 'session-id',
+        tokenVersion: 0
+    } as never);
     vi.mocked(createSession).mockResolvedValue('session-id');
     vi.mocked(deleteSession).mockResolvedValue(undefined);
+    vi.mocked(deleteAllUserSessions).mockResolvedValue(undefined);
     vi.mocked(isSessionActive).mockResolvedValue(true);
     vi.mocked(renewSession).mockResolvedValue(true);
 
@@ -202,7 +212,8 @@ describe('loginHandler', () => {
             email: 'person@example.com',
             passwordHash: 'stored-hash',
             role: 'role-id',
-            isBanned: false
+            isBanned: false,
+            tokenVersion: 0
         } as never);
         vi.mocked(Role.findById).mockResolvedValue({ permissions: ['seller'] } as never);
         const res = createResponse();
@@ -212,9 +223,14 @@ describe('loginHandler', () => {
         }), res);
 
         expect(checkPassword).toHaveBeenCalledWith('password123', 'stored-hash');
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+            'user-id',
+            [expect.objectContaining({ $set: { tokenVersion: expect.anything() } })],
+            { returnDocument: 'after', updatePipeline: true }
+        );
         expect(createSession).toHaveBeenCalledWith('user-id');
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', ['seller'], 'session-id');
-        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', ['seller'], 'session-id', 1);
+        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id', 1);
         expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'refresh-token', expect.any(Object));
         expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -235,7 +251,8 @@ describe('refreshHandler', () => {
             id: 'user-id',
             email: 'person@example.com',
             role: 'role-id',
-            isBanned: false
+            isBanned: false,
+            tokenVersion: 0
         } as never);
         const res = createResponse();
 
@@ -245,8 +262,8 @@ describe('refreshHandler', () => {
 
         expect(verifyRefreshToken).toHaveBeenCalledWith('old-refresh-token');
         expect(renewSession).toHaveBeenCalledWith('session-id', 'user-id');
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', [], 'session-id');
-        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', [], 'session-id', 1);
+        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id', 1);
         expect(res.cookie).toHaveBeenCalledWith('refreshToken', 'refresh-token', expect.any(Object));
         expect(res.status).toHaveBeenCalledWith(200);
     });
@@ -257,12 +274,32 @@ describe('refreshHandler', () => {
             id: 'user-id',
             email: 'person@example.com',
             role: 'role-id',
-            isBanned: false
+            isBanned: false,
+            tokenVersion: 0
         } as never);
         const res = createResponse();
 
         await refreshHandler(createRequest({
             cookies: { refreshToken: 'expired-session-token' }
+        }), res);
+
+        expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', { path: '/' });
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(createAccessToken).not.toHaveBeenCalled();
+    });
+
+    it('rejects a refresh token whose token version is stale', async () => {
+        vi.mocked(User.findById).mockResolvedValue({
+            id: 'user-id',
+            email: 'person@example.com',
+            role: 'role-id',
+            isBanned: false,
+            tokenVersion: 2
+        } as never);
+        const res = createResponse();
+
+        await refreshHandler(createRequest({
+            cookies: { refreshToken: 'stale-refresh-token' }
         }), res);
 
         expect(res.clearCookie).toHaveBeenCalledWith('refreshToken', { path: '/' });
@@ -343,6 +380,7 @@ describe('forgotPasswordHandler', () => {
 describe('resetPasswordHandler', () => {
     it('updates the password and clears reset-token fields', async () => {
         const user = {
+            id: 'user-id',
             passwordHash: 'old-hash',
             resetPasswordToken: 'token-hash',
             resetPasswordExpires: new Date(Date.now() + 60_000),
@@ -366,11 +404,18 @@ describe('resetPasswordHandler', () => {
         expect(user.resetPasswordToken).toBeUndefined();
         expect(user.resetPasswordExpires).toBeUndefined();
         expect(user.save).toHaveBeenCalled();
+        expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+            'user-id',
+            [expect.objectContaining({ $set: { tokenVersion: expect.anything() } })],
+            { returnDocument: 'after', updatePipeline: true }
+        );
+        expect(deleteAllUserSessions).toHaveBeenCalledWith('user-id');
         expect(res.status).toHaveBeenCalledWith(200);
     });
 
     it('rejects the current password using bcrypt comparison', async () => {
         const user = {
+            id: 'user-id',
             passwordHash: 'old-hash',
             resetPasswordToken: 'token-hash',
             resetPasswordExpires: new Date(Date.now() + 60_000),
@@ -418,7 +463,8 @@ describe('Google authentication handlers', () => {
             id: 'user-id',
             email: 'person@example.com',
             role: 'role-id',
-            isBanned: false
+            isBanned: false,
+            tokenVersion: 0
         } as never);
         const res = createResponse();
 
@@ -429,8 +475,8 @@ describe('Google authentication handlers', () => {
         expect(googleClient.getToken).toHaveBeenCalledWith('google-code');
         expect(googleClient.verifyIdToken).toHaveBeenCalled();
         expect(createSession).toHaveBeenCalledWith('user-id');
-        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', [], 'session-id');
-        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id');
+        expect(createAccessToken).toHaveBeenCalledWith('user-id', 'role-id', [], 'session-id', 1);
+        expect(createRefreshToken).toHaveBeenCalledWith('user-id', 'role-id', 'session-id', 1);
         expect(res.status).toHaveBeenCalledWith(200);
     });
 });
@@ -449,5 +495,52 @@ describe('requireAuth middleware', () => {
         expect(User.findById).not.toHaveBeenCalled();
         expect(res.status).toHaveBeenCalledWith(401);
         expect(next).not.toHaveBeenCalled();
+    });
+
+    it('rejects an access token whose token version does not match the user', async () => {
+        vi.mocked(User.findById).mockResolvedValue({
+            id: 'user-id',
+            tokenVersion: 1,
+            isBanned: false
+        } as never);
+        const res = createResponse();
+        const next = vi.fn();
+
+        await requireAuth(createRequest({
+            headers: { authorization: 'Bearer access-token' }
+        }), res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    it('returns 401 for a malformed access token instead of 500', async () => {
+        vi.mocked(verifyAccessToken).mockImplementation(() => {
+            throw new JsonWebTokenError('jwt malformed');
+        });
+        const res = createResponse();
+        const next = vi.fn();
+
+        await requireAuth(createRequest({
+            headers: { authorization: 'Bearer bad-token' }
+        }), res, next);
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+    });
+});
+
+describe('tokenVersion', () => {
+    it('increments by one and wraps from 255 to 0', () => {
+        expect(nextTokenVersion(0)).toBe(1);
+        expect(nextTokenVersion(254)).toBe(255);
+        expect(nextTokenVersion(255)).toBe(0);
+    });
+
+    it('normalizes out-of-range and invalid values to one byte', () => {
+        expect(normalizeTokenVersion(256)).toBe(0);
+        expect(normalizeTokenVersion(-1)).toBe(255);
+        expect(normalizeTokenVersion(undefined)).toBe(0);
+        expect(normalizeTokenVersion('12')).toBe(12);
     });
 });

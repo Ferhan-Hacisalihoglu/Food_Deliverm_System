@@ -27,6 +27,7 @@ export async function getUsersHandler(req: Request, res: Response) {
                 email: user.email,
                 role: user.role,
                 roleName: role?.name ?? null,
+                permissions: role?.permissions ?? [],
                 isBanned: Boolean(user.isBanned),
                 createdAt: user.createdAt,
             };

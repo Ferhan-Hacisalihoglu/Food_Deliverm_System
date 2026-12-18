@@ -2,7 +2,6 @@ export interface AuthUser {
   id: string;
   email: string;
   role?: string | null;
-  roleName?: string | null;
   permissions?: string[];
 }
 

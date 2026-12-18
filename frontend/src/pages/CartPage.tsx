@@ -10,6 +10,7 @@ import {
   removeCartItemRequest,
 } from '../api/cart';
 import { createOrderRequest } from '../api/orders';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import { LIMITS, safeImageUrl, sanitizeText } from '../lib/validation';
 import type { Address, CartItem } from '../types/order';
@@ -17,14 +18,12 @@ import {
   cardClass,
   dangerButtonClass,
   emptyStateClass,
-  errorAlertClass,
   itemMetaClass,
   pageTitleClass,
   panelClass,
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 
@@ -163,8 +162,8 @@ export function CartPage() {
         </p>
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {cartItems.length === 0 ? (
         <div className={emptyStateClass}>
@@ -194,10 +193,10 @@ export function CartPage() {
                   </div>
                   <p className={itemMetaClass}>${Number(item.itemId?.price ?? 0).toFixed(2)} each</p>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        className={secondaryButtonClass}
+                        className={`${secondaryButtonClass} min-w-9 px-3 py-1.5 text-sm sm:px-3 sm:py-1.5 sm:text-base`}
                         onClick={() => void handleDecrement(item)}
                         aria-label={`Decrease quantity of ${item.itemId?.name ?? 'item'}`}
                       >
@@ -208,7 +207,7 @@ export function CartPage() {
                       </span>
                       <button
                         type="button"
-                        className={secondaryButtonClass}
+                        className={`${secondaryButtonClass} min-w-9 px-3 py-1.5 text-sm sm:px-3 sm:py-1.5 sm:text-base`}
                         onClick={() => void handleIncrement(item)}
                         aria-label={`Increase quantity of ${item.itemId?.name ?? 'item'}`}
                       >
@@ -239,7 +238,7 @@ export function CartPage() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className={panelClass}>
+            <div className={`${panelClass} p-4 sm:p-6`}>
               <h2 className="mb-3 text-lg font-bold text-slate-900">Summary</h2>
               <div className="flex justify-between text-sm text-slate-600">
                 <span>Subtotal</span>
@@ -258,8 +257,8 @@ export function CartPage() {
               </p>
             </div>
 
-            <div className={panelClass}>
-              <div className="mb-3 flex items-center justify-between gap-2">
+            <div className={`${panelClass} p-4 sm:p-6`}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-slate-900">Delivery address</h2>
                 <Link to="/addresses" className="text-sm font-semibold text-red-600 hover:underline">
                   Manage addresses

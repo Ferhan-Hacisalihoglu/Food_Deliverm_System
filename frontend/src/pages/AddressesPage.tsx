@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { createAddressRequest, getAddressesRequest } from '../api/address';
 import { LocationPickerMap } from '../components/LocationPickerMap';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import {
   LIMITS,
@@ -13,7 +14,6 @@ import type { Address } from '../types/order';
 import {
   cardClass,
   emptyStateClass,
-  errorAlertClass,
   formClass,
   formLabelClass,
   formRowClass,
@@ -24,7 +24,6 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
   subtitleClass,
-  successAlertClass,
 } from '../ui';
 
 export function AddressesPage() {
@@ -140,14 +139,14 @@ export function AddressesPage() {
         )}
       </div>
 
-      {error && <div className={errorAlertClass}>{error}</div>}
-      {message && <div className={successAlertClass}>{message}</div>}
+      <AlertToast type="error" message={error} />
+      <AlertToast type="success" message={message} />
 
       {showAddressForm && (
         <div className={`${panelClass} mb-6`}>
           <h2 className="mb-3 text-lg font-bold text-slate-900">New address</h2>
           <form className={formClass} onSubmit={handleAddAddress} noValidate>
-            {addressError && <div className={errorAlertClass}>{addressError}</div>}
+            <AlertToast type="error" message={addressError} />
             <label className={formLabelClass}>
               Address
               <input

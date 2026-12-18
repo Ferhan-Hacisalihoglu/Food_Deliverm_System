@@ -3,15 +3,14 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { ApiError } from '../api/client';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleButton } from '../components/GoogleButton';
+import { AlertToast } from '../components/Toaster';
 import { useAuth } from '../context/AuthContext';
 import { LIMITS, isValidEmail, sanitizeText } from '../lib/validation';
 import {
-  errorAlertClass,
   formClass,
   inputClass,
   labelClass,
   primaryButtonClass,
-  successAlertClass,
   textLinkClass,
 } from '../ui';
 
@@ -58,8 +57,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome back. Enter your account details.">
-      {notice && <div className={successAlertClass}>{notice}</div>}
-      {error && <div className={errorAlertClass}>{error}</div>}
+      <AlertToast type="success" message={notice} />
+      <AlertToast type="error" message={error} />
 
       <form className={formClass} onSubmit={handleSubmit} noValidate>
         <label className={labelClass}>

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import axios from 'axios';
-import { getChannel } from '../config/rabbitmq';
+import { enqueueOrderEvent } from '../utils/orderEventQueue';
 
 interface PaymentOrder {
     paymentStatus?: string;
@@ -105,27 +105,19 @@ export const verifyPayment = async (req: Request, res: Response) => {
             return res.json({ success: true, message: 'Payment was already verified' });
         }
 
-        const channel = getChannel();
-        const queue = process.env.PAYMENT_QUEUE;
-
-        if (!channel || !queue) {
-            return res.status(503).json({ message: 'Payment queue is not available' });
+        try {
+            await enqueueOrderEvent('payment', 'payment_success', { orderId });
+        } catch (error) {
+            console.error('Payment was verified but its event could not be queued:', error);
+            return res.status(503).json({
+                message: 'Payment was verified, but its event could not be queued'
+            });
         }
 
-        await channel.assertQueue(queue, { durable: true });
-
-        channel.sendToQueue(
-            queue,
-            Buffer.from(
-                JSON.stringify({
-                    type: 'payment_success',
-                    data: { orderId },
-                })
-            ),
-            { persistent: true }
-        );
-
-        return res.json({ success: true, message: 'Payment verified successfully' });
+        return res.status(202).json({
+            success: true,
+            message: 'Payment verification queued'
+        });
     } catch (error) {
         return handleServiceError(error, res, 'Failed to verify payment');
     }

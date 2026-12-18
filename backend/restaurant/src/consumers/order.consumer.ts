@@ -1,6 +1,12 @@
 import { isValidObjectId } from 'mongoose';
 import { getChannel } from '../config/rabbitmq';
+import { getOrderQueue } from '../config/queues';
 import Order from '../models/order.model';
+import {
+    assertQueueWithRetry,
+    retryOrDeadLetter,
+    sendToDeadLetterQueue
+} from './queueHelpers';
 
 interface RiderOrderEvent {
     type?: string;
@@ -12,13 +18,13 @@ interface RiderOrderEvent {
 
 export async function consumeRiderOrderEvents() {
     const channel = getChannel();
-    const queue = process.env.ORDER_QUEUE;
+    const queue = getOrderQueue();
 
-    if (!channel || !queue) {
-        throw new Error('Order queue is not configured');
+    if (!channel) {
+        throw new Error('RabbitMQ channel is not available');
     }
 
-    await channel.assertQueue(queue, { durable: true });
+    await assertQueueWithRetry(channel, queue);
     await channel.prefetch(10);
     await channel.consume(queue, async message => {
         if (!message) {
@@ -29,8 +35,8 @@ export async function consumeRiderOrderEvents() {
         try {
             event = JSON.parse(message.content.toString()) as RiderOrderEvent;
         } catch (error) {
-            console.error('Discarding invalid rider order message:', error);
-            channel.ack(message);
+            console.error('Sending invalid rider order message to DLQ:', error);
+            await sendToDeadLetterQueue(channel, queue, message);
             return;
         }
 
@@ -42,8 +48,8 @@ export async function consumeRiderOrderEvents() {
             typeof riderId !== 'string' ||
             !riderId
         ) {
-            console.error('Discarding invalid rider order event');
-            channel.ack(message);
+            console.error('Sending invalid rider order event to DLQ');
+            await sendToDeadLetterQueue(channel, queue, message);
             return;
         }
 
@@ -55,6 +61,7 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             status: 'ready_for_rider',
+                            paymentStatus: 'paid',
                             riderId: null
                         },
                         { $set: { riderId, status: 'rider_assigned' } },
@@ -66,6 +73,7 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             riderId,
+                            paymentStatus: 'paid',
                             status: 'rider_assigned'
                         },
                         { $set: { status: 'picked_up' } },
@@ -77,6 +85,7 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             riderId,
+                            paymentStatus: 'paid',
                             status: { $in: ['rider_assigned', 'picked_up'] }
                         },
                         { $set: { status: 'delivered' } },
@@ -88,6 +97,7 @@ export async function consumeRiderOrderEvents() {
                         {
                             _id: orderId,
                             riderId,
+                            paymentStatus: 'paid',
                             status: 'rider_assigned'
                         },
                         { $set: { riderId: null, status: 'ready_for_rider' } },
@@ -95,8 +105,8 @@ export async function consumeRiderOrderEvents() {
                     );
                     break;
                 default:
-                    console.error(`Discarding unsupported rider order event: ${event.type}`);
-                    channel.ack(message);
+                    console.error(`Sending unsupported rider order event to DLQ: ${event.type}`);
+                    await sendToDeadLetterQueue(channel, queue, message);
                     return;
             }
 
@@ -107,7 +117,7 @@ export async function consumeRiderOrderEvents() {
             channel.ack(message);
         } catch (error) {
             console.error(`Failed to process rider event for order ${orderId}:`, error);
-            channel.nack(message, false, true);
+            await retryOrDeadLetter(channel, queue, message, error);
         }
     });
 
