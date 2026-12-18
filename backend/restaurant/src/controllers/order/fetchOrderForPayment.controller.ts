@@ -21,6 +21,7 @@ export async function fetchOrderForPayment(req: Request, res: Response) {
         return res.status(200).json({
             order: {
                 id: order.id,
+                userId: order.userId.toString(),
                 totalAmount: order.totalAmount,
                 paymentStatus: order.paymentStatus,
                 status: order.status
