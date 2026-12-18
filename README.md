@@ -4,12 +4,24 @@ A full-stack food delivery platform with separate services for authentication, r
 
 ## Screenshots
 
-| | |
-| :---: | :---: |
-| ![Login](docs/screenshots/01-login.png) | ![Home](docs/screenshots/02-home.png) |
-| ![Restaurant menu](docs/screenshots/03-restaurant-menu.png) | ![Cart](docs/screenshots/04-cart.png) |
-| ![Orders](docs/screenshots/05-orders.png) | ![Seller dashboard](docs/screenshots/06-seller-dashboard.png) |
-| ![Seller menu](docs/screenshots/07-seller-menu.png) | ![Admin roles](docs/screenshots/08-admin-roles.png) |
+<table>
+  <tr>
+    <td><img src="docs/screenshots/01-login.png" alt="Login" /></td>
+    <td><img src="docs/screenshots/02-home.png" alt="Home" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/03-restaurant-menu.png" alt="Restaurant menu" /></td>
+    <td><img src="docs/screenshots/04-cart.png" alt="Cart" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/05-orders.png" alt="Orders" /></td>
+    <td><img src="docs/screenshots/06-seller-dashboard.png" alt="Seller dashboard" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/07-seller-menu.png" alt="Seller menu" /></td>
+    <td><img src="docs/screenshots/08-admin-roles.png" alt="Admin roles" /></td>
+  </tr>
+</table>
 
 ## Features
 
