@@ -4,10 +4,12 @@ A full-stack food delivery platform with separate services for authentication, r
 
 ## Screenshots
 
-| | | | |
-| :---: | :---: | :---: | :---: |
-| ![Login](docs/screenshots/01-login.png) **Sign in** | ![Home](docs/screenshots/02-home.png) **Restaurant discovery** | ![Restaurant menu](docs/screenshots/03-restaurant-menu.png) **Restaurant menu** | ![Cart](docs/screenshots/04-cart.png) **Cart and checkout** |
-| ![Orders](docs/screenshots/05-orders.png) **Order history** | ![Seller dashboard](docs/screenshots/06-seller-dashboard.png) **Seller dashboard** | ![Seller menu](docs/screenshots/07-seller-menu.png) **Menu management** | ![Admin roles](docs/screenshots/08-admin-roles.png) **Role and permission management** |
+| | |
+| :---: | :---: |
+| ![Login](docs/screenshots/01-login.png) | ![Home](docs/screenshots/02-home.png) |
+| ![Restaurant menu](docs/screenshots/03-restaurant-menu.png) | ![Cart](docs/screenshots/04-cart.png) |
+| ![Orders](docs/screenshots/05-orders.png) | ![Seller dashboard](docs/screenshots/06-seller-dashboard.png) |
+| ![Seller menu](docs/screenshots/07-seller-menu.png) | ![Admin roles](docs/screenshots/08-admin-roles.png) |
 
 ## Features
 
